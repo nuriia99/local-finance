@@ -1,0 +1,73 @@
+# Build output
+bin/
+obj/
+artifacts/
+publish/
+TestResults/
+coverage/
+*.nupkg
+*.snupkg
+
+# IDE / user files
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.csproj.user
+
+# Local application data (never commit)
+data/
+Data/
+pdfs/
+PDFs/
+imports/
+exports/
+logs/
+backups/
+Backups/
+local-finance-data/
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.sqlite
+*.sqlite3
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite-journal
+
+# Documents and exports (never commit personal PDFs or spreadsheets)
+*.pdf
+*.PDF
+*.csv
+*.xls
+*.xlsx
+
+# Secrets, certificates and private keys
+*.pfx
+*.p12
+*.pem
+*.key
+*.crt
+*.cer
+*.der
+secrets.json
+appsettings.*.local.json
+appsettings.Local.json
+.env
+.env.*
+!.env.example
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+*.bak
+*.backup
+
+# OS files
+Thumbs.db
+Desktop.ini
+.DS_Store
