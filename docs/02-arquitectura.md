@@ -34,15 +34,15 @@ LocalFinance.Presentation.WebApi  (Kestrel, MVC + Razor + HTMX, composition root
 - **Backup completo de la base SQLite**, cifrado y con retención 7/4/12.
 - **Código agnóstico de banco**: no hay nombres, marcas ni adaptadores de bancos en el repositorio.
 
-## 3. Perfiles y ledgers ilimitados
+## 3. Perfiles y ledgers
 
-Un `Ledger` es una **partición de datos**: el conjunto al que pertenecen cuentas, movimientos, categorías, reglas, plantillas y recurrentes.
+Un `Ledger` es una **partición de datos**: el conjunto al que pertenecen cuentas, movimientos, categorías, reglas y recurrentes.
 
 - `Ledger` **Personal**: pertenece a un perfil real. Un perfil puede tener uno o varios ledgers personales.
 - `Ledger` **Demo**: pertenece al perfil demo.
 - `Ledger` **Joint**: es una cuenta conjunta, compartida por dos perfiles reales con reparto editable por porcentaje. Por defecto 50/50; puede ser 40/60 u otro que sume 100 %. Los cambios tienen fecha de vigencia.
 
-El usuario puede crear **tantos perfiles y ledgers como quiera** y abrir cualquier conjunto de ledgers reales en el dashboard. El límite es el disco y el 5 GB. El demo solo se abre solo y nunca se mezcla con ledgers reales.
+El uso inicial es un único usuario Windows con dos perfiles: **Mío** y **Demo**. La arquitectura permite crear más perfiles y ledgers si en el futuro hace falta, pero no es un objetivo del MVP. El demo solo se abre solo y nunca se mezcla con ledgers reales.
 
 El usuario ve perfiles/ledgers; la base de datos separa por `Ledger`. Así una conjunta no se duplica en los dos perfiles y el demo no se mezcla con datos reales. Cada fila financiera lleva `LedgerId`; los repositorios reciben siempre un alcance de ledgers.
 
@@ -57,10 +57,10 @@ La app y el worker hablan por **stdin/stdout**; no hay HTTP, ni socket de red, n
 1. La app valida el PDF subido (tamaño máximo, cabecera `%PDF-`, tipo) y lo lee en memoria. Calcula el SHA-256.
 2. La app arranca el proceso `LocalFinance.Tools.PdfWorker` con redirección de stdin, stdout y stderr, sin ventana y sin shell.
 3. La app escribe **los bytes crudos del PDF en stdin** y cierra stdin.
-4. El worker lee el PDF de stdin (sin escribirlo a disco), extrae texto/bloques/tablas de forma genérica, aplica OCR local si hace falta y escribe **un único JSON** en stdout. Los logs van a stderr.
+4. El worker lee el PDF de stdin (sin escribirlo a disco), extrae texto/bloques/tablas de forma genérica y escribe **un único JSON** en stdout. Los logs van a stderr. No hay OCR: se asume PDF con texto.
 5. La app impone timeout y tamaño máximo de salida. Si el worker tarda o se pasa, mata el proceso.
 6. La app valida el JSON contra el contrato versionado; si es inválido, falla la importación y no toca la BD.
-7. La app aplica la plantilla de extracción del usuario, muestra staging y confirma los movimientos. Los bytes del PDF se descartan.
+7. La app extrae automáticamente la tabla de movimientos y sus columnas, muestra staging y confirma los movimientos. Los bytes del PDF se descartan.
 
 ### stdin/stdout no es un broker
 
@@ -94,7 +94,7 @@ La app y el worker hablan por **stdin/stdout**; no hay HTTP, ni socket de red, n
 ```
 
 - `status` puede ser `ok` o `error`; en error se añade `errorCode`.
-- El worker **no** sabe qué banco es, no conoce plantillas, no categoriza y no decide reglas de negocio.
+- El worker **no** sabe qué banco es, no conoce categorías y no decide reglas de negocio.
 - El contrato se versiona; un cambio incompatible sube `protocolVersion` y actualiza tests de contrato.
 - El worker no recibe rutas de datos ni cadena de conexión; solo el flujo PDF y límites.
 
@@ -110,19 +110,23 @@ No es obligatorio por lenguaje ni por framework: se puede parsear un PDF en el m
 
 Coste: un proyecto adicional, más packaging, más complejidad de arranque y un contrato que mantener. El worker separado por stdin/stdout está aprobado y se ubicará en `LocalFinance.Tools.PdfWorker`.
 
-## 5. Código agnóstico de banco
+## 5. Extracción automática sin plantillas y código agnóstico
 
-El repositorio no sabe qué banco usa el usuario:
+El repositorio no sabe qué banco usa el usuario y **no hay plantillas de extracción**:
 
 - No hay clases `BancoXParser`, ni nombres de bancos en código, tests, fixtures, docs o README.
-- El usuario crea una **institución** con el nombre que quiera y una **plantilla de extracción** (reglas/mapeo de columnas) que se guarda en SQLite.
-- El worker extrae texto/bloques/tablas de forma genérica. La app aplica la plantilla del usuario para convertir eso en movimientos.
-- Un banco nuevo no se programa: se configura una plantilla o se mapean campos en la UI.
+- El usuario solo crea una **institución** con el nombre que quiera; es una etiqueta, no configuración de parseo.
+- El worker extrae texto/bloques/tablas de forma genérica.
+- El motor automático de la app detecta la tabla de movimientos y sus columnas por cabeceras y formato:
+  - busca tablas con varias filas y columnas;
+  - identifica cabeceras como fecha, concepto/descripción, importe y saldo;
+  - si no hay cabeceras claras, infiere por patrones de fecha, importe con signo y columnas numéricas;
+  - normaliza fecha e importe a EUR y detecta la fila de cabecera.
+- Si la confianza es baja, marca el import para revisión en staging; el usuario puede corregir filas antes de confirmar, pero **no se guarda una plantilla** para futuras importaciones.
 - Los tests usan PDFs sintéticos genéricos; nunca extractos reales.
-- Una plantilla no es un parser de banco ni código: es un conjunto de datos para una maqueta de PDF. Por ejemplo, «la fecha está en la primera columna de la tabla, el concepto en la segunda y el importe en la tercera».
 - El logo, la cabecera y el nombre del banco se ignoran en el MVP. Más adelante se podría validar que el PDF corresponde a la institución seleccionada, pero no forma parte del MVP.
 
-Trade-off: la extracción genérica necesita una UI de mapeo/plantillas y puede ser menos precisa que un parser a medida. A cambio, el código y el repo no revelan ninguna entidad financiera.
+Trade-off: al no guardar plantilla, un formato muy raro puede requerir corrección manual en staging o mejorar el motor. A cambio, el usuario no configura nada y el repo no revela ninguna entidad financiera.
 
 ## 6. PDFs: sin persistencia
 
@@ -178,11 +182,12 @@ Se copia la base SQLite **completa**, sin selección parcial de tablas. Los PDFs
 ## 8. Última actualización y cobertura de instituciones
 
 - `ImportBatch` guarda `ImportedAt`, `InstitutionId`, `AccountId` y `Status`.
+- La cadencia es **mensual fija** (mes natural), no configurable.
 - La UI muestra:
   - **Última actualización de datos:** máximo `ImportedAt` de importaciones completadas; con texto «hace X días».
-  - **Instituciones al día:** las que tienen una importación completada dentro de su cadencia.
-  - **Instituciones pendientes:** las que tienen cuentas activas y no tienen importación o la última supera su cadencia.
-- Cada institución tiene `RefreshCadenceDays` (por defecto 30) para decidir si está pendiente.
+  - **Instituciones al día:** las que tienen una importación completada en el mes natural actual.
+  - **Instituciones pendientes:** las que tienen cuentas activas y no tienen importación completada en el mes actual (o nunca importaron).
+- **Aviso mensual:** si hay alguna institución activa pendiente, la app muestra un aviso visible en dashboard/importación con el texto «Tienes que actualizar los datos» y la lista de instituciones pendientes. Permanece visible hasta que se importe o se desactive la institución.
 - El estado es por institución y se puede desglosar por cuenta, porque un extracto puede cubrir solo una cuenta.
 - El nombre de la institución es una etiqueta del usuario; no hay lista de bancos en el código.
 
@@ -194,8 +199,7 @@ Se copia la base SQLite **completa**, sin selección parcial de tablas. Los PDFs
 | Web | ASP.NET Core MVC controllers + Razor Views | Regla global; controllers finos |
 | Interactividad | HTMX vendoreado en local | Bajo footprint; sin SPA ni circuito Blazor |
 | Persistencia | EF Core + SQLite | Un solo fichero, sin servidor |
-| PDF | Worker separado por stdin/stdout | Aislamiento de entrada no confiable |
-| Plantillas | Datos del usuario en SQLite | Cero nombres/lógica de bancos en el repo |
+| PDF | Worker separado por stdin/stdout + extracción automática | Aislamiento y cero nombres/lógica de bancos en el repo |
 | Backups | SQLite completo + compresión + AES-256-GCM + DPAPI; solo si cambió | Copia simple, cifrada y restaurable sin copias redundantes |
 | HTTPS | Certificado local de confianza en `CurrentUser` | Contexto seguro local |
 | Tests | xUnit + FluentAssertions 7.x + NetArchTest | Regla global |
@@ -282,7 +286,9 @@ Aplica la estructura obligatoria de AGENTS:
 | Backup dentro de 5 GB | Cuota | Compresión, retención 7/4/12 y aviso de cuota |
 | SQLite único | Un fallo de archivo afecta a todos los perfiles | ACL, BitLocker, backup completo cifrado |
 | Worker PDF | Más packaging y superficie de IPC | Proceso separado, sin red, límites, JSON validado |
-| Plantillas genéricas | Peor precisión que un parser a medida | UI de mapeo, plantillas por institución, staging y revisión |
+| Extracción automática | Un formato raro puede no detectarse bien | Motor de cabeceras/patrones + staging con corrección; si falla, queda para revisión |
+| Sin OCR | Un PDF escaneado no se podrá importar | Se rechaza con error claro; OCR queda fuera del MVP y se añade si aparece un extracto escaneado |
+| Recomendación de categorías | Sugerencia pobre o incorrecta | Motor local explicable + ejemplos de movimientos; siempre confirma el usuario |
 | Solo unit tests | EF/SQLite, certificado, worker y backup sin cobertura real | Infraestructura fina; smoke manual documentado |
 | Repo público | Exposición de código y superficie de ataque | `pr-security`, `.gitignore`, sin datos/nombres de bancos |
 | Escaneo de puertas traseras | Falso negativo o falso positivo | Lista de APIs peligrosas + revisión humana; cualquier excepción se justifica en un PR revisado |
@@ -290,9 +296,7 @@ Aplica la estructura obligatoria de AGENTS:
 
 ## 13. Puntos abiertos
 
-1. ¿La cadencia de «pendiente» es 30 días por defecto, mensual o configurable por institución?
-2. ¿Cómo se define la primera plantilla genérica: por reglas, mapeo de columnas o ambas?
-3. ¿Los PDFs de los bancos traen texto o son escaneados? OCR queda como fallback.
-4. ¿Qué pasa si se borra un perfil que pertenece a una conjunta?
-5. ¿Qué categorías por defecto queremos además de `Inversión`?
-6. ¿Qué debe incluir la exportación/borrado?
+1. ¿Qué pasa si se borra un perfil que pertenece a una conjunta?
+2. ¿Qué categorías por defecto queremos además de `Inversión`?
+3. ¿Qué debe incluir la exportación/borrado?
+4. ¿Confirmas que todos los PDFs de extractos tendrán capa de texto? Si aparece uno escaneado, se rechazará sin OCR.

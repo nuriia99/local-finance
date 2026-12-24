@@ -1,7 +1,7 @@
 # 04 — Seguridad y modelo de amenazas
 
-> Estado: borrador v0.3 · 2026-12-24
-> Cambios: backup completo cifrado; repo público con MIT; análisis de PR; PDFs sin persistencia; parser agnóstico; ledgers ilimitados.
+> Estado: borrador v0.4 · 2026-12-24
+> Cambios: backup completo cifrado; repo público con MIT; análisis de PR; PDFs sin persistencia; extracción automática sin plantillas; sin OCR; usuario único con perfiles Mío y Demo.
 
 ## 1. Modelo de seguridad
 
@@ -9,8 +9,8 @@
 - **Los perfiles y ledgers no son control de acceso.** Son particiones de datos; cualquiera que use tu sesión de Windows puede ver todos.
 - **La frontera real es tu cuenta de Windows** y el disco cifrado.
 - **El repositorio es público** (MIT) y contiene solo código, documentación y fixtures sintéticos. Nunca datos, PDFs, backups, certificados, claves ni nombres de instituciones financieras.
-- **El código es agnóstico de banco.** El nombre de la institución y la plantilla viven en SQLite, fuera del repo.
-- **El PDF no se guarda.** Se lee en el momento de la subida, se extrae y se descarta.
+- **El código es agnóstico de banco.** El nombre de la institución vive en SQLite, fuera del repo. No hay plantillas de extracción ni código por banco.
+- **El PDF no se guarda.** Se lee en el momento de la subida, se extrae y se descarta. Se asume PDF con capa de texto; un PDF escaneado se rechaza sin OCR.
 - **Backup completo de la base SQLite**, cifrado, fuera del repo y con retención 7/4/12. No incluye PDFs porque no se almacenan. Si la base no cambió desde la última copia, no se crea una nueva.
 - **Cada PR pasa una mini auditoría automática** de archivos/contenido sensible y patrones de puerta trasera (`pr-security`). No demuestra ausencia de puertas traseras.
 
@@ -38,7 +38,7 @@
 7. El usuario acepta que no hay autenticación y que los perfiles no protegen de otros usuarios de Windows.
 8. La frase de recuperación del backup se guarda fuera del equipo; si se pierde, el backup es irrecuperable.
 
-Si el perfil de la pareja o de la madre se usa desde el mismo usuario de Windows, esa persona puede ver todos los demás perfiles. Si se necesita privacidad entre personas, hacen falta cuentas Windows distintas o volver a introducir autenticación; no es el caso decidido.
+Uso inicial: un único usuario de Windows con dos perfiles, **Mío** y **Demo**. No hay login ni separación de seguridad entre perfiles: cualquiera con acceso a esa sesión de Windows puede verlos. Si en el futuro se usan cuentas Windows distintas o más usuarios, habría que reintroducir autenticación y revisar el modelo; no es el caso decidido.
 
 ## 4. Amenazas y mitigaciones
 
@@ -50,11 +50,11 @@ Si el perfil de la pareja o de la madre se usa desde el mismo usuario de Windows
 | PDF malicioso o corrupto | Cuelgue, consumo de memoria, explotación del parser | Worker separado, tamaño máximo, timeout, límite de memoria, sin red, sin acceso a BD, JSON validado |
 | Fuga del PDF procesado | Persistencia accidental | Sin guardado en BD ni carpeta; entrada por stdin; sin nombre original en BD |
 | XSS en vistas Razor | Ejecución de script en la app local | Codificación Razor, CSP estricta, sin HTML sin escapar |
-| Logs con PII | Fuga en logs o capturas | Logging estructurado sin IBAN, importes, nombres ni tokens; revisión de plantillas |
+| Logs con PII | Fuga en logs o capturas | Logging estructurado sin IBAN, importes, nombres ni tokens; revisión de logs |
 | Mezcla demo/real | Dashboard con datos falsos y reales | `Ledger` separado, selección validada, demo no miembro de conjuntas, tests unitarios |
 | Demo con PDF real por error | Datos reales en perfil de portfolio | Aviso claro; política de solo PDFs de prueba; demo no se sube al repo |
 | Repo público con datos | Exposición permanente e irreversible | `.gitignore`, `pr-security`, fixtures sintéticos, revisión de historial |
-| Nombres de bancos en repo | Revelar entidades usadas | Código agnóstico; institución/plantilla solo en SQLite; docs/tests sin nombres |
+| Nombres de bancos en repo | Revelar entidades usadas | Código agnóstico; institución solo en SQLite; docs/tests sin nombres |
 | Secreto en un PR | Publicación accidental | Workflow `pr-security` + revisión humana; sin secretos en el repo |
 | Puerta trasera en un PR | Ejecución de shell, descarga, red, persistencia o código dinámico no revisado | `check-backdoors.sh` sobre código/scripts + revisión humana; excepciones justificadas en un PR revisado |
 | Escaneo estático insuficiente | Falso negativo | Reducir superficie, revisar dependencias y PRs; no sustituye revisión |
@@ -106,7 +106,8 @@ Condiciones obligatorias:
 - No tiene acceso de red; si en Windows no se puede garantizar con token restringido, se documenta y se usan límites de proceso + revisión de dependencias.
 - Salida esperada: JSON genérico validado; cualquier cambio de esquema exige actualizar contrato y tests.
 - El PDF no se guarda en BD ni en carpeta de datos; se descarta al terminar.
-- La plantilla de extracción es del usuario y vive en SQLite; no se sube al repo.
+- No hay plantillas de extracción: el motor detecta la tabla y columnas automáticamente; el staging permite corregir sin guardar configuración por banco.
+- Sin OCR en el MVP: un PDF sin capa de texto se rechaza con error claro.
 
 ## 8. HTTPS local y certificado
 
@@ -120,7 +121,7 @@ Condiciones obligatorias:
 
 ### Qué se copia
 
-- Toda la base SQLite: perfiles, ledgers, instituciones, plantillas, cuentas, movimientos, categorías, reglas, recurrentes y configuración. No hay tablas de inversiones en el MVP.
+- Toda la base SQLite: perfiles, ledgers, instituciones, cuentas, movimientos, categorías, reglas, recurrentes y configuración. No hay tablas de inversiones en el MVP.
 - No se copian PDFs porque no se almacenan.
 - No hay backup parcial por tablas.
 
@@ -177,9 +178,8 @@ Aceptados explícitamente:
 
 Pendientes:
 
-- ¿Mismo usuario de Windows para pareja/madre?
 - ¿BitLocker activo?
-- ¿Cadencia por defecto de institución pendiente: 30 días?
 - ¿Qué pasa si se borra un perfil que pertenece a una conjunta?
 - ¿Qué categorías por defecto además de `Inversión`?
 - ¿Qué incluye la exportación/borrado?
+- ¿Se confirma que todos los PDFs tendrán capa de texto? Sin OCR, uno escaneado se rechaza.

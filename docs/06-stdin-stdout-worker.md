@@ -47,7 +47,7 @@ Si necesitáramos repartir trabajo entre varias máquinas, reintentos persistent
 
 - `stdout` contiene solo el JSON del contrato.
 - `stderr` contiene logs; la app no los interpreta como resultado.
-- El worker no conoce SQLite, ni categorías, ni plantillas, ni nombres de bancos.
+- El worker no conoce SQLite, ni categorías, ni nombres de bancos.
 - El worker no recibe rutas de la carpeta de datos.
 - La app valida tamaño de salida, timeout y esquema JSON.
 - Cualquier cambio incompatible del JSON sube `protocolVersion`.
@@ -74,7 +74,7 @@ internal static class Program
             await CopyAsync(Console.OpenStandardInput(), buffer, MaxBytes);
             buffer.Position = 0;
 
-            // Aquí va la extracción real: texto, bloques, tablas y OCR local.
+            // Aquí va la extracción real: texto, bloques y tablas del PDF.
             // El PDF está en buffer y no se escribe en disco.
             var response = new
             {

@@ -55,6 +55,7 @@ No imprime el código que coincide; solo archivo, etiqueta y línea.
 - En cada `pull_request` contra `main`.
 - En cada push a `main`.
 - Manualmente con `workflow_dispatch`.
+- El agente nunca aprueba ni mergea PRs; solo puede crear rama, commit, push y abrir la PR. La aprobación y el merge son del usuario salvo instrucción explícita en ese mensaje.
 - El job se llama `pr-security`; la protección de `main` lo exige antes de mergear.
 - Permisos del workflow: `contents: read`; sin secretos.
 - No se usa `pull_request_target`.

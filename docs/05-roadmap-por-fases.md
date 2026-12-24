@@ -9,7 +9,7 @@
 - Sin tests de integración: unitarios por capa + architecture tests.
 - Sin autenticación, sin Docker, sin nube, sin CSV y sin multdivisa en el MVP.
 - PDFs: se procesan en el momento y no se almacenan.
-- Código agnóstico de banco: instituciones y plantillas son datos del usuario.
+- Código agnóstico de banco: el usuario solo define el nombre de la institución; sin plantillas ni lógica de banco en código.
 - Sin datos reales, PDFs, claves ni nombres de bancos en el repo; fixtures sintéticos.
 - Cada PR pasa la mini auditoría `pr-security` (archivos/secretos y patrones de puerta trasera); la protección de `main` exige el check.
 - Cada decisión discutible deja ADR en `docs/` cuando se implemente.
@@ -35,12 +35,12 @@
 
 **Objetivo:** gestionar perfiles, ledgers y cuentas sin importar PDFs todavía.
 
-- `Profile` + `Ledger`: personal, demo y conjunta; **perfiles y ledgers ilimitados**.
+- `Profile` + `Ledger`: creación inicial de **Mío** y **Demo**; la arquitectura permite más; conjunta opcional.
 - Perfil demo obligatorio, editable y con reset para partir de cero; demo solo y nunca mezclado.
 - Borrado de perfil real: elimina todos sus datos; si pertenece a una conjunta, se bloquea hasta resolver la conjunta (regla pendiente).
-- Selector multi-ledger: abrir cualquier conjunto de ledgers reales.
+- Selector de ledgers: abrir cualquier conjunto de ledgers reales.
 - Cuentas personales y conjuntas; dos miembros con reparto editable por porcentaje e histórico; por defecto 50/50; cambios con fecha de hoy o futura, nunca pasada; saldo inicial en EUR.
-- Instituciones definidas por el usuario, con cadencia de actualización.
+- Instituciones definidas por el usuario; cadencia mensual fija (mes natural) con aviso «tienes que actualizar los datos» si hay pendientes.
 - Categorías y reglas por ledger; categoría `Inversión` por defecto.
 - Movimientos manuales, transferencias internas y aportaciones a conjunta como transferencia, no como gasto.
 - Dashboard mínimo: saldo personal, saldo de conjunta, parte según porcentaje vigente y gastos sin duplicar.
@@ -54,14 +54,13 @@
 
 - Worker PDF separado con comunicación stdin/stdout, límites, sin BD/red y salida JSON genérica validada.
 - Subida de PDF y procesamiento en el momento; sin persistencia del PDF.
-- Extracción genérica de texto/bloques/tablas y plantilla de extracción del usuario en SQLite.
-- UI mínima para crear institución, mapear campos y guardar plantilla.
+- Extracción automática sin plantillas: detecta tabla y columnas (fecha, concepto, importe, saldo) por cabeceras/formato.
 - Staging, revisión, corrección manual, deduplicación y confirmación atómica.
-- OCR local solo si el PDF no trae texto.
-- Panel de **última actualización**: fecha global, última por institución, instituciones al día y pendientes según cadencia.
-- Tests unitarios con PDFs sintéticos genéricos.
+- Sin OCR: PDFs con texto; si no hay capa de texto, error claro.
+- Panel de **última actualización mensual**: fecha global, última por institución, instituciones al día (import completado este mes) y pendientes; aviso «tienes que actualizar los datos».
+- Tests unitarios con PDFs sintéticos genéricos de texto.
 
-**Criterio de salida:** un PDF de prueba se procesa, se mapea con una plantilla, se revisa y aparece en la cuenta correcta sin guardar el PDF; la UI muestra qué instituciones están actualizadas y cuáles no.
+**Criterio de salida:** un PDF de prueba se procesa automáticamente sin plantilla, se revisa y aparece en la cuenta correcta sin guardar el PDF; la UI muestra qué instituciones están pendientes este mes y el aviso mensual.
 
 ## F3 — Dashboard completo y recurrentes
 
@@ -72,22 +71,22 @@
 - Tarjeta de saldo de conjunta y parte de cada miembro.
 - Planes recurrentes manuales de gasto, ingreso y transferencia; conciliación con movimientos.
 - El gasto recurrente de una conjunta es el gasto real de la conjunta, no la aportación.
-- Detección de candidatos recurrentes con criterios definidos (3 ocurrencias, 25–35 días, ±10 % de importe, mismo concepto/cuenta, solo gastos, excluyendo transferencias y aportaciones) y confirmación; nunca alta automática.
+- Detección de candidatos recurrentes: (mismo concepto + importe similar) o (concepto similar + mismo importe), 3 ocurrencias, 25–35 días, solo gastos, misma cuenta, excluyendo transferencias y aportaciones; confirmación del usuario, nunca alta automática.
+- Recomendación local de categorías a partir de conceptos e importes de los últimos movimientos, con movimientos de ejemplo; el usuario acepta, renombra o descarta.
 - Métrica de acierto de reglas de categorización.
 - Aportaciones a inversión como gasto normal con categoría `Inversión`; sin seguimiento de cartera.
 
-**Criterio de salida:** se distinguen gastos personales, gastos de conjunta según porcentaje vigente, aportaciones y compromisos recurrentes sin doble conteo; las aportaciones a inversión aparecen como gasto de categoría `Inversión`.
+**Criterio de salida:** se distinguen gastos personales, gastos de conjunta según porcentaje vigente, aportaciones y compromisos recurrentes sin doble conteo; las aportaciones a inversión aparecen como gasto de categoría `Inversión`; la app propone categorías con ejemplos y no crea nada sin confirmación.
 
-## F4 — Mejoras de plantillas y validación de institución
+## F4 — Mejoras de extracción automática y validación de institución
 
-**Objetivo:** mejorar la importación genérica; inversiones quedan fuera del MVP y pasan a fase futura.
+**Objetivo:** mejorar la precisión del motor automático; inversiones quedan fuera del MVP.
 
-- Plantillas de extracción más editables y reutilizables.
-- Detectar automáticamente tablas de movimientos cuando el PDF lo permita; el usuario confirma el mapeo.
-- Mejora futura opcional: comprobar que la institución/logo del PDF coincide con la institución seleccionada; nunca guardar logos ni datos del PDF.
+- Mejorar detección de tablas, cabeceras y formatos de fecha/importe en PDFs con texto.
 - Ajustes de usabilidad del staging y corrección manual.
+- Mejora futura opcional: comprobar que la institución/logo del PDF coincide con la institución seleccionada; nunca guardar logos ni datos del PDF.
 
-**Criterio de salida:** importar un PDF con una plantilla nueva requiere menos pasos y sigue sin guardar el PDF; tests unitarios con PDFs sintéticos.
+**Criterio de salida:** nuevos formatos de PDF con texto se procesan con menos correcciones manuales y sin guardar el PDF; tests unitarios con PDFs sintéticos.
 
 ## F5 — Cierre de MVP
 
@@ -110,7 +109,9 @@
 - Categorización con modelo local y métrica de acierto del modelo.
 - Multidivisa con tipos manuales.
 - Presupuestos y alertas.
-- Más tipos de plantilla/extracción.
+- Mejoras del motor de extracción automática.
+- OCR local si aparece algún extracto escaneado.
+- Recomendaciones de categorías con modelo local más avanzado.
 - Conjuntas con más de dos miembros.
 - Acceso remoto por VPN.
 - App móvil o PWA.
@@ -121,8 +122,8 @@
 | Fase | Pregunta |
 |---|---|
 | F0 | CI; certificado local (detalle técnico) |
-| F1 | Cadencia de institución pendiente; borrado de perfil en conjunta; categorías por defecto además de `Inversión` |
-| F2 | Cómo se define la plantilla: reglas, mapeo de columnas o ambas; OCR fallback; PDFs con texto o escaneados |
-| F3 | Ninguna: criterios de recurrencia definidos y aportaciones a inversión como gasto |
-| F4 | Validación de institución incluida o solo plantillas |
+| F1 | Borrado de perfil en conjunta; categorías por defecto además de `Inversión` |
+| F2 | Confirmar que todos los PDFs tendrán capa de texto (sin OCR) |
+| F3 | Ninguna: recurrencia, recomendación de categorías y aportaciones a inversión definidas |
+| F4 | Validación de institución incluida o solo extracción |
 | F5 | Exportación/borrado: JSON, CSV, ambos |
