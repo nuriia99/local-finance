@@ -1,6 +1,6 @@
 # 05 — Roadmap por fases
 
-> Estado: propuesta v0.3 · 2026-12-24
+> Estado: propuesta v0.4 · 2026-12-24
 > Sin fechas comprometidas. Cada fase termina con una porción usable y tests unitarios/arch en verde. No hay fase de login.
 
 ## 0. Reglas del roadmap
@@ -36,16 +36,17 @@
 **Objetivo:** gestionar perfiles, ledgers y cuentas sin importar PDFs todavía.
 
 - `Profile` + `Ledger`: personal, demo y conjunta; **perfiles y ledgers ilimitados**.
-- Perfil demo obligatorio y editable; demo solo y nunca mezclado.
+- Perfil demo obligatorio, editable y con reset para partir de cero; demo solo y nunca mezclado.
+- Borrado de perfil real: elimina todos sus datos; si pertenece a una conjunta, se bloquea hasta resolver la conjunta (regla pendiente).
 - Selector multi-ledger: abrir cualquier conjunto de ledgers reales.
-- Cuentas personales y conjuntas; dos miembros con reparto editable por porcentaje e histórico; por defecto 50/50; saldo inicial en EUR.
+- Cuentas personales y conjuntas; dos miembros con reparto editable por porcentaje e histórico; por defecto 50/50; cambios con fecha de hoy o futura, nunca pasada; saldo inicial en EUR.
 - Instituciones definidas por el usuario, con cadencia de actualización.
-- Categorías y reglas básicas por ledger.
+- Categorías y reglas por ledger; categoría `Inversión` por defecto.
 - Movimientos manuales, transferencias internas y aportaciones a conjunta como transferencia, no como gasto.
 - Dashboard mínimo: saldo personal, saldo de conjunta, parte según porcentaje vigente y gastos sin duplicar.
-- Backup completo de SQLite cifrado, retención 7/4/12, restauración documentada y salto si `DataVersion` no cambió.
+- Backup completo de SQLite cifrado, retención 7/4/12, restauración documentada y mensual, y salto si `DataVersion` no cambió.
 
-**Criterio de salida:** se pueden crear varios perfiles/ledgers y una conjunta, cambiar el reparto (por ejemplo 50/50 a 40/60) sin alterar el histórico, registrar una aportación y un gasto conjunto, ver totales según el porcentaje vigente, y restaurar un backup completo. Un backup sin cambios no crea copia.
+**Criterio de salida:** se pueden crear varios perfiles/ledgers y una conjunta, cambiar el reparto (por ejemplo 50/50 a 40/60) con vigencia futura sin alterar el histórico, registrar una aportación y un gasto conjunto, ver totales según el porcentaje vigente, resetear el demo y restaurar un backup completo. Un backup sin cambios no crea copia; el borrado de un perfil sin conjunta elimina todos sus datos.
 
 ## F2 — Importación PDF agnóstica y estado de actualización
 
@@ -71,22 +72,22 @@
 - Tarjeta de saldo de conjunta y parte de cada miembro.
 - Planes recurrentes manuales de gasto, ingreso y transferencia; conciliación con movimientos.
 - El gasto recurrente de una conjunta es el gasto real de la conjunta, no la aportación.
-- Detección de candidatos recurrentes con confirmación; nunca alta automática.
+- Detección de candidatos recurrentes con criterios definidos (3 ocurrencias, 25–35 días, ±10 % de importe, mismo concepto/cuenta, solo gastos, excluyendo transferencias y aportaciones) y confirmación; nunca alta automática.
 - Métrica de acierto de reglas de categorización.
+- Aportaciones a inversión como gasto normal con categoría `Inversión`; sin seguimiento de cartera.
 
-**Criterio de salida:** se distinguen gastos personales, gastos de conjunta según porcentaje vigente, aportaciones y compromisos recurrentes sin doble conteo.
+**Criterio de salida:** se distinguen gastos personales, gastos de conjunta según porcentaje vigente, aportaciones y compromisos recurrentes sin doble conteo; las aportaciones a inversión aparecen como gasto de categoría `Inversión`.
 
-## F4 — Inversiones y mejoras de plantillas
+## F4 — Mejoras de plantillas y validación de institución
 
-**Objetivo:** completar el núcleo de patrimonio y mejorar la importación genérica.
+**Objetivo:** mejorar la importación genérica; inversiones quedan fuera del MVP y pasan a fase futura.
 
-- Inversiones personales en EUR: aportado vs valor actual con fecha de valoración.
-- Actualización manual mensual o bajo demanda; sin APIs externas.
 - Plantillas de extracción más editables y reutilizables.
-- Ajustes de dashboard: patrimonio personal con cuentas + inversiones + parte de conjunta.
-- Prueba de restauración de backup documentada.
+- Detectar automáticamente tablas de movimientos cuando el PDF lo permita; el usuario confirma el mapeo.
+- Mejora futura opcional: comprobar que la institución/logo del PDF coincide con la institución seleccionada; nunca guardar logos ni datos del PDF.
+- Ajustes de usabilidad del staging y corrección manual.
 
-**Criterio de salida:** dashboard de inversiones y plantillas funcionando con tests unitarios.
+**Criterio de salida:** importar un PDF con una plantilla nueva requiere menos pasos y sigue sin guardar el PDF; tests unitarios con PDFs sintéticos.
 
 ## F5 — Cierre de MVP
 
@@ -103,6 +104,8 @@
 
 ## Backlog posterior
 
+- Seguimiento de inversiones personales: aportado vs valor actual; solo personales; fuera del MVP.
+- Validación de que el PDF corresponde a la institución seleccionada (logos/texto).
 - CSV de movimientos.
 - Categorización con modelo local y métrica de acierto del modelo.
 - Multidivisa con tipos manuales.
@@ -117,9 +120,9 @@
 
 | Fase | Pregunta |
 |---|---|
-| F0 | Frontend MVC + HTMX o Blazor; CI |
-| F1 | Cadencia de institución pendiente por defecto; demo reset; fecha de vigencia del porcentaje de conjunta |
-| F2 | Cómo se define la plantilla: reglas, mapeo de columnas o ambas; OCR local |
-| F3 | Criterios de recurrencia y qué se considera gasto recurrente |
-| F4 | Inversiones solo personales o también en conjunta; frecuencia de valoración |
-| F5 | Exportación/borrado; frecuencia de prueba de restauración |
+| F0 | CI; certificado local (detalle técnico) |
+| F1 | Cadencia de institución pendiente; borrado de perfil en conjunta; categorías por defecto además de `Inversión` |
+| F2 | Cómo se define la plantilla: reglas, mapeo de columnas o ambas; OCR fallback; PDFs con texto o escaneados |
+| F3 | Ninguna: criterios de recurrencia definidos y aportaciones a inversión como gasto |
+| F4 | Validación de institución incluida o solo plantillas |
+| F5 | Exportación/borrado: JSON, CSV, ambos |

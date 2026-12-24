@@ -2,7 +2,7 @@
 
 > Finanzas personales y cuentas conjuntas, en local, sin nube y sin login.
 
-Local Finance es una aplicación para Windows que organiza movimientos, cuentas, categorías, gastos recurrentes e inversiones. Los datos viven en una única base SQLite en el equipo; los movimientos se extraen de PDFs en el momento de subirlos y el PDF no se guarda.
+Local Finance es una aplicación para Windows que organiza movimientos, cuentas, categorías, gastos recurrentes y dashboards. Los datos viven en una única base SQLite en el equipo; los movimientos se extraen de PDFs en el momento de subirlos y el PDF no se guarda.
 
 El repositorio es público y contiene solo código, documentación y fixtures sintéticos. El código es agnóstico de banco: las instituciones y las plantillas de extracción son datos del usuario, no código versionado.
 
@@ -15,13 +15,16 @@ El repositorio es público y contiene solo código, documentación y fixtures si
 | Plataforma | Windows 10/11 x64 |
 | Arranque | Manual con `start.cmd`; sin servicio ni autoarranque |
 | Acceso | Sin login, sin MFA y sin sesiones de usuario |
-| Perfiles y ledgers | Ilimitados; se puede abrir cualquier conjunto de ledgers reales |
-| Demo | Obligatorio y editable; PDFs de prueba; nunca se mezcla con reales |
+| Perfiles y ledgers | Ilimitados; se puede abrir cualquier conjunto de ledgers reales; borrar un perfil elimina sus datos |
+| Categorías | Por ledger; categoría `Inversión` por defecto |
+| Demo | Obligatorio, editable, reseteable y con PDFs de prueba; nunca se mezcla con reales |
+| Frontend | ASP.NET Core MVC + Razor + HTMX |
+| Inversiones | Fuera del MVP: aportar a inversión se registra como gasto con categoría `Inversión` |
 | Datos | Una sola base SQLite; separación lógica por `Ledger` |
 | Moneda | EUR |
 | Bancos | Agnóstico: el usuario define institución y plantilla; sin nombres de bancos en el repo |
 | PDFs | Se leen al subirlos y se descartan; no se guardan en BD ni en disco |
-| Backup | Base SQLite completa, cifrada; solo si cambia; 7 diarios / 4 semanales / 12 mensuales |
+| Backup | Base SQLite completa, cifrada; solo si cambia; 7 diarios / 4 semanales / 12 mensuales; restauración probada mensualmente |
 | Límite | 5 GB de datos de la app, incluyendo backups |
 | HTTPS | Certificado local de confianza en loopback |
 | Tests | Unitarios y de arquitectura; sin tests de integración |
@@ -30,7 +33,7 @@ El repositorio es público y contiene solo código, documentación y fixtures si
 
 ## Cuentas conjuntas con reparto editable
 
-Una conjunta es un `Ledger` compartido por dos perfiles reales. Por defecto empieza al 50/50, pero el porcentaje se puede cambiar (por ejemplo, 40/60) con fecha de vigencia; los gastos y saldos anteriores conservan el reparto histórico.
+Una conjunta es un `Ledger` compartido por dos perfiles reales. Por defecto empieza al 50/50, pero el porcentaje se puede cambiar (por ejemplo, 40/60) con fecha de vigencia **hoy o futura, nunca pasada**; los gastos y saldos anteriores conservan el reparto histórico.
 
 - Una aportación personal a la conjunta es una **transferencia**: no es ingreso, gasto ni gasto recurrente.
 - El saldo de la conjunta se muestra aparte. La parte de cada miembro es `saldo × % vigente` y se suma al patrimonio personal como línea separada.
@@ -40,7 +43,7 @@ Una conjunta es un `Ledger` compartido por dos perfiles reales. Por defecto empi
 
 ## Qué es un `Ledger`
 
-Un `Ledger` es una partición de datos: el conjunto al que pertenecen cuentas, movimientos, categorías, reglas, plantillas, recurrentes e inversiones.
+Un `Ledger` es una partición de datos: el conjunto al que pertenecen cuentas, movimientos, categorías, reglas, plantillas y recurrentes.
 
 - **Personal:** pertenece a un perfil real; puede haber varios por perfil.
 - **Demo:** pertenece al perfil demo.
@@ -71,8 +74,12 @@ No es una obligación del lenguaje: es una decisión de aislamiento. El coste es
 - Cifrado autenticado con AES-256-GCM y clave maestra protegida con DPAPI; frase de recuperación offline.
 - Frecuencia: al arrancar si la última copia tiene más de 24 h, tras importación (máximo una por hora) y manual; siempre saltando si no hay cambios.
 - Retención: 7 diarios, 4 semanales y 12 mensuales.
-- Restauración documentada y probada manualmente; no entra en tests de integración.
+- Restauración documentada y probada manualmente **cada mes**; no entra en tests de integración.
 - Los backups no incluyen PDFs y viven fuera del repositorio.
+
+## Inversiones
+
+En el MVP no hay seguimiento de cartera. Una aportación a inversión, por ejemplo 200 €/mes, se registra como **gasto normal** de 200 € con categoría `Inversión`. El seguimiento de inversiones personales queda para una fase futura.
 
 ## Última actualización de datos
 

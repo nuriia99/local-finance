@@ -1,8 +1,8 @@
 # 02 — Arquitectura
 
-> Estado: propuesta v0.3 · 2026-12-24
+> Estado: v0.4 · 2026-12-24
 > Repo público: `nuriia99/local-finance`.
-> Pendiente de validar solo el frontend (MVC + Razor + HTMX o Blazor Server). El worker PDF separado por stdin/stdout está aprobado.
+> Frontend confirmado: ASP.NET Core MVC + Razor + HTMX. Worker PDF separado por stdin/stdout aprobado.
 
 ## 1. Referencias leídas
 
@@ -36,7 +36,7 @@ LocalFinance.Presentation.WebApi  (Kestrel, MVC + Razor + HTMX, composition root
 
 ## 3. Perfiles y ledgers ilimitados
 
-Un `Ledger` es una **partición de datos**: el conjunto al que pertenecen cuentas, movimientos, categorías, reglas, plantillas, recurrentes e inversiones.
+Un `Ledger` es una **partición de datos**: el conjunto al que pertenecen cuentas, movimientos, categorías, reglas, plantillas y recurrentes.
 
 - `Ledger` **Personal**: pertenece a un perfil real. Un perfil puede tener uno o varios ledgers personales.
 - `Ledger` **Demo**: pertenece al perfil demo.
@@ -119,6 +119,8 @@ El repositorio no sabe qué banco usa el usuario:
 - El worker extrae texto/bloques/tablas de forma genérica. La app aplica la plantilla del usuario para convertir eso en movimientos.
 - Un banco nuevo no se programa: se configura una plantilla o se mapean campos en la UI.
 - Los tests usan PDFs sintéticos genéricos; nunca extractos reales.
+- Una plantilla no es un parser de banco ni código: es un conjunto de datos para una maqueta de PDF. Por ejemplo, «la fecha está en la primera columna de la tabla, el concepto en la segunda y el importe en la tercera».
+- El logo, la cabecera y el nombre del banco se ignoran en el MVP. Más adelante se podría validar que el PDF corresponde a la institución seleccionada, pero no forma parte del MVP.
 
 Trade-off: la extracción genérica necesita una UI de mapeo/plantillas y puede ser menos precisa que un parser a medida. A cambio, el código y el repo no revelan ninguna entidad financiera.
 
@@ -169,7 +171,9 @@ Se copia la base SQLite **completa**, sin selección parcial de tablas. Los PDFs
 
 - Desde la UI con la app en estado seguro o mediante herramienta local.
 - Se descifra y valida el backup, se sustituye la BD de forma atómica y se conserva la BD actual como `.pre-restore` hasta confirmar.
-- Prueba de restauración manual documentada; sin tests de integración.
+- Restauración: se descifra, se valida y se sustituye la BD con la app en estado seguro; se conserva la BD actual como `.pre-restore` hasta confirmar.
+- Prueba de restauración manual **mensual** documentada; sin tests de integración.
+- El perfil demo se puede resetear para partir de cero.
 
 ## 8. Última actualización y cobertura de instituciones
 
@@ -198,7 +202,7 @@ Se copia la base SQLite **completa**, sin selección parcial de tablas. Los PDFs
 | CI | GitHub Actions: build + test + format + `pr-security` | Repo público; sin secretos |
 | Repo | GitHub público, licencia MIT | Decidido por el usuario |
 
-### Frontend: MVC + Razor + HTMX (propuesta recomendada)
+### Frontend: MVC + Razor + HTMX (confirmado)
 
 - Más ligero que Blazor Server: no mantiene circuito persistente ni conexión SignalR.
 - Encaja con la regla de controllers MVC y vistas Razor.
@@ -286,7 +290,9 @@ Aplica la estructura obligatoria de AGENTS:
 
 ## 13. Puntos abiertos
 
-1. ¿MVC + Razor + HTMX o prefieres Blazor Server?
-2. ¿La cadencia de «pendiente» es 30 días por defecto, mensual o configurable por institución?
-3. ¿El perfil demo puede importar cualquier PDF de prueba o solo fixtures?
-4. ¿Cómo se define la primera plantilla genérica: por reglas, mapeo de columnas o ambas?
+1. ¿La cadencia de «pendiente» es 30 días por defecto, mensual o configurable por institución?
+2. ¿Cómo se define la primera plantilla genérica: por reglas, mapeo de columnas o ambas?
+3. ¿Los PDFs de los bancos traen texto o son escaneados? OCR queda como fallback.
+4. ¿Qué pasa si se borra un perfil que pertenece a una conjunta?
+5. ¿Qué categorías por defecto queremos además de `Inversión`?
+6. ¿Qué debe incluir la exportación/borrado?
