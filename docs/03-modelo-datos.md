@@ -99,7 +99,7 @@ No hay tabla `Bank` con bancos conocidos ni código de adaptadores. La instituci
 | `CategorizationRule` | `Id`, `LedgerId`, `Name`, `MatchPattern`, `CategoryId`, `Priority`, `IsActive`, `MatchCount`, `ManualOverrideCount` | Reglas del mismo ledger que la categoría |
 | `RuleMatchMetric` | `Id`, `LedgerId`, `RuleId`, `Period`, `Matched`, `ManualOverrides` | Métrica de acierto; no implica modelo ML |
 
-Propuesta: categorías por ledger; en el dashboard combinado se agrupa por `SystemKey` si existe y, si no, por nombre.
+Categorías por ledger (confirmado). En el dashboard combinado se agrupa por `SystemKey` si existe y, si no, por nombre. Cada ledger nuevo incluye al menos la categoría por defecto `Inversión` para registrar aportaciones como gasto normal.
 
 ### 2.6 Recurrentes
 
@@ -108,19 +108,22 @@ Propuesta: categorías por ledger; en el dashboard combinado se agrupa por `Syst
 | `RecurringPlan` | `Id`, `LedgerId`, `Kind` (`Expense`/`Income`/`Transfer`), `Name`, `AmountCents`, `Cadence`, `DayOfMonth`, `NextDueDate`, `FromAccountId?`, `ToAccountId?`, `CategoryId?`, `IsJointContribution`, `IsActive`, `StartDate`, `EndDate?` | Plan esperado; no crea movimientos reales por sí solo |
 | `RecurringCandidate` | Derivado, no persistido necesariamente | Se calcula desde movimientos y el usuario confirma o descarta |
 
-- Los candidatos se calculan por repetición de importe/concepto/cadencia; nunca se convierten en plan ni en movimiento sin confirmación.
+- **Criterios de candidato a gasto recurrente (MVP, mensual):**
+  - mismo ledger y misma cuenta;
+  - al menos 3 ocurrencias completadas;
+  - mismo signo de gasto (importe negativo);
+  - concepto normalizado igual o patrón de comercio equivalente;
+  - intervalos entre 25 y 35 días;
+  - importe dentro del ±10 % de la mediana de las ocurrencias;
+  - se excluyen transferencias, aportaciones a conjunta, devoluciones y movimientos ya vinculados a un plan activo.
+- Los candidatos se muestran con sus ocurrencias y el usuario confirma o descarta; nunca se convierten en plan ni en movimiento automáticamente. Otros periodos (semanal, trimestral, anual) se crean a mano en el MVP.
 - Una aportación recurrente a conjunta es `RecurringPlan.Kind = Transfer` con `IsJointContribution = true` y origen en el ledger personal del miembro.
 - El **gasto recurrente** de una conjunta es un gasto real de la conjunta; se imputa a cada miembro según su porcentaje vigente en la fecha del gasto.
 - El plan se concilia con movimientos reales manuales o importados. Si no hay importación, el usuario registra el movimiento a mano.
 
-### 2.7 Inversiones
+### 2.7 Inversiones (fase futura)
 
-| Entidad | Campos principales | Notas |
-|---|---|---|
-| `Investment` | `Id`, `LedgerId`, `Name`, `Type`, `IsArchived` | Propuesta: fondos indexados/ETF personales |
-| `InvestmentValuation` | `Id`, `LedgerId`, `InvestmentId`, `ValuationDate`, `ContributedCents`, `CurrentValueCents`, `Note?` | Snapshot aportado vs valor actual |
-
-No hay operaciones de compra/venta ni rentabilidad ponderada en el MVP. Si aparece, se añade un libro de operaciones.
+No hay entidades de inversión en el MVP. Una aportación a inversión, por ejemplo 200 €/mes, se registra como **gasto normal** de 200 € con la categoría `Inversión`. Si en el futuro se añade seguimiento de cartera, será solo personal y necesitará entidades nuevas (`Investment`, `InvestmentValuation` o equivalentes) más un ADR.
 
 ### 2.8 Entidades que NO existen
 
@@ -146,7 +149,6 @@ Ledger 1 ── N Category
 Ledger 1 ── N CategorizationRule
 Ledger 1 ── N ImportBatch
 Ledger 1 ── N RecurringPlan
-Ledger 1 ── N Investment
 Institution 1 ── N Account
 Institution 1 ── N ImportBatch
 Institution 1 ── N ExtractionTemplate
@@ -156,12 +158,11 @@ Transfer 1 ── 2 Transaction (Kind = Transfer)
 RecurringPlan 0..1 ── N Transfer
 Category 1 ── N Transaction (solo Kind = Normal)
 Category 1 ── N CategorizationRule
-Investment 1 ── N InvestmentValuation
 ```
 
 ## 4. Contabilidad de la conjunta con porcentaje editable
 
-El reparto por defecto es 50/50 y se puede cambiar (por ejemplo, 40/60) con fecha de vigencia. Los gastos y saldos anteriores conservan el porcentaje histórico; los nuevos usan el porcentaje vigente.
+El reparto por defecto es 50/50 y se puede cambiar (por ejemplo, 40/60) con fecha de vigencia **hoy o futura**; nunca se aplica al pasado. Los gastos y saldos anteriores conservan el porcentaje histórico; los nuevos usan el porcentaje vigente.
 
 Ejemplo 50/50: perfil «yo» aporta 400 €/mes a una conjunta. La conjunta gasta 350 € en supermercado.
 
@@ -174,14 +175,14 @@ Ejemplo 50/50: perfil «yo» aporta 400 €/mes a una conjunta. La conjunta gast
 - Parte de «yo» en la conjunta: `50 € × 50 % = 25 €`, mostrada como línea aparte.
 - Gasto de «yo» en el período: `350 € × 50 % = 175 €`, más sus gastos personales.
 - Si se seleccionan «yo» y «pareja»: la conjunta cuenta 350 € una sola vez; la parte en conjunta suma 50 € una sola vez.
-- Patrimonio personal: cuentas personales + inversiones + parte en conjunta.
+- Patrimonio personal: cuentas personales + parte en conjunta. Las inversiones no se valoran en el MVP; sus aportaciones son gasto con categoría `Inversión`.
 - La aportación no es gasto recurrente. El gasto recurrente es el gasto real de la conjunta, repartido según el porcentaje vigente.
 
 Ejemplo 40/60: si el porcentaje vigente de «yo» es 40 %, un gasto nuevo de 350 € imputa `350 × 40 % = 140 €`. Un gasto anterior al cambio conserva el 50 % histórico.
 
 ## 5. Invariantes
 
-1. Todo dato financiero (`Account`, `Transaction`, `ImportBatch`, `Institution`, `ExtractionTemplate`, `Category`, `CategorizationRule`, `RecurringPlan`, `Investment`, `InvestmentValuation`) tiene un `LedgerId` válido.
+1. Todo dato financiero (`Account`, `Transaction`, `ImportBatch`, `Institution`, `ExtractionTemplate`, `Category`, `CategorizationRule`, `RecurringPlan`) tiene un `LedgerId` válido.
 2. `Account.LedgerId`, `Transaction.LedgerId` y `Transaction.Account.LedgerId` deben coincidir.
 3. `Category.LedgerId`, `RecurringPlan.LedgerId` y `ImportBatch.LedgerId` deben coincidir con el ledger de sus referencias.
 4. Todo `Ledger` `Personal` o `Demo` tiene exactamente un `Profile` propietario. Un `Ledger` `Joint` no tiene `OwnerProfileId`.
@@ -197,9 +198,10 @@ Ejemplo 40/60: si el porcentaje vigente de «yo» es 40 %, un gasto nuevo de 350
 14. El PDF no se persiste: no hay ruta, nombre de archivo ni blob en la BD. Solo hash y metadatos de importación.
 15. Cualquier plantilla de extracción es dato del usuario; el código no contiene nombres ni reglas de bancos concretos.
 16. `ImportBatch.InstitutionId` debe coincidir con la institución de la cuenta y se usa para calcular última actualización y pendientes.
-17. El borrado de un perfil real no puede dejar huérfanos: se propone archivar; el borrado físico exige decisión explícita y elimina o reasigna sus datos. Pendiente.
+17. El borrado físico de un perfil real elimina todos sus datos relacionados: ledgers personales, cuentas, movimientos, importaciones, categorías, reglas, planes recurrentes y plantillas. Si el perfil es miembro de una conjunta, el borrado se bloquea hasta definir si se borra la conjunta o se quita primero al miembro. Pendiente esa regla.
 18. Para cada conjunta y fecha, los porcentajes de sus dos miembros deben existir y sumar exactamente 10000 basis points. Un miembro debe tener entre 1 y 9999.
-19. Un cambio de porcentaje se registra como nuevo `JointShare` con `ValidFrom`; no se modifica el histórico anterior.
+19. Un cambio de porcentaje se registra como nuevo `JointShare` con `ValidFrom` igual a hoy o una fecha futura; no se modifica el histórico anterior ni se permiten fechas pasadas.
+20. El reset del perfil demo elimina sus datos y los vuelve a sembrar desde cero; no afecta a ledgers reales.
 
 ## 6. Índices y restricciones propuestos
 
@@ -215,7 +217,6 @@ Ejemplo 40/60: si el porcentaje vigente de «yo» es 40 %, un gasto nuevo de 350
 - `Category(LedgerId, Name)` único.
 - `CategorizationRule(LedgerId, Priority)`.
 - `RecurringPlan(LedgerId, IsActive, NextDueDate)`.
-- `InvestmentValuation(InvestmentId, ValuationDate)`.
 
 La huella de deduplicación de movimientos se decidirá con las plantillas del usuario: referencia bancaria si aparece; si no, combinación de cuenta, fecha, importe y descripción normalizada, con revisión manual en caso de colisión.
 
@@ -223,12 +224,12 @@ La huella de deduplicación de movimientos se decidirá con las plantillas del u
 
 - Se copia **toda la base SQLite**, no un subconjunto de tablas.
 - El PDF no entra en el backup porque no se almacena.
-- Se comprime y se cifra; la copia incluye perfiles, ledgers, porcentajes históricos, instituciones, plantillas, cuentas, movimientos, categorías, reglas, recurrentes, inversiones y configuración.
+- Se comprime y se cifra; la copia incluye perfiles, ledgers, porcentajes históricos, instituciones, plantillas, cuentas, movimientos, categorías, reglas, recurrentes y configuración. No hay tablas de inversiones en el MVP.
 - **Si `DataVersion` no cambió desde el último backup válido, no se crea copia.** El estado de la última copia se guarda fuera de la BD. `DataVersion` se incrementa con triggers de SQLite en cada escritura de datos.
 - Frecuencia: al arrancar si la última copia tiene más de 24 h, tras importación con límite de una por hora, y manual; siempre con la comprobación de cambios.
 - Retención: 7 diarios / 4 semanales / 12 mensuales.
 - Cifrado y clave: AES-256-GCM con clave maestra aleatoria protegida con DPAPI y frase de recuperación offline. El detalle está en `02-arquitectura.md`.
-- Restauración: se descifra, se valida y se sustituye la BD con la app en estado seguro; se conserva la BD actual como `.pre-restore` hasta confirmar.
+- Restauración: se descifra, se valida y se sustituye la BD con la app en estado seguro; se conserva la BD actual como `.pre-restore` hasta confirmar. Prueba manual mensual.
 - El backup no es el repositorio: los datos de usuario nunca se suben a GitHub.
 
 ## 8. Límite de 5 GB
@@ -241,10 +242,9 @@ La huella de deduplicación de movimientos se decidirá con las plantillas del u
 ## 9. Puntos abiertos del modelo
 
 - ¿Cada cuánto se considera una institución pendiente: 30 días por defecto o configurable por institución?
-- ¿El cambio de porcentaje de conjunta puede ser con fecha futura o solo desde hoy?
-- ¿El backup se prueba restaurando manualmente cada cuánto?
-- ¿Categorías por ledger o catálogo compartido?
-- ¿Borrado/archivado de perfiles y qué pasa con sus datos?
+- ¿Qué pasa si se borra un perfil que pertenece a una conjunta: se bloquea o se borra también la conjunta?
 - ¿Cómo se define la plantilla de extracción: reglas, mapeo de columnas o ambas?
-- ¿Inversiones solo personales o también en conjunta?
+- ¿Los PDFs traen texto o son escaneados? OCR queda como fallback.
+- ¿Qué categorías por defecto además de `Inversión`?
+- ¿Qué debe incluir la exportación/borrado?
 - ¿Se permite más de dos miembros en una conjunta en el futuro?

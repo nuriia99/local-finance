@@ -6,7 +6,7 @@
 
 ## 1. Visión
 
-Aplicación local para Windows de finanzas personales y cuentas conjuntas. Funciona sin nube, sin login y sin conexión bancaria: los movimientos entran desde PDFs de extractos y el usuario gestiona perfiles, ledgers, cuentas, categorías, recurrentes, inversiones y dashboards.
+Aplicación local para Windows de finanzas personales y cuentas conjuntas. Funciona sin nube, sin login y sin conexión bancaria: los movimientos entran desde PDFs de extractos y el usuario gestiona perfiles, ledgers, cuentas, categorías, recurrentes y dashboards.
 
 Los perfiles separan datos, no usuarios. Todo vive en una única base SQLite y el acceso al equipo Windows es la frontera real de seguridad.
 
@@ -22,14 +22,17 @@ El repositorio es público y contiene solo código, documentación y fixtures si
 | Acceso | **Sin login, sin Identity, sin MFA, sin sesiones de usuario** |
 | Perfiles | Se crean y se cambian libremente; **tantos perfiles como se quiera** |
 | Ledgers | **Ledgers personales y conjuntos ilimitados**; se puede abrir cualquier conjunto de ledgers reales |
-| Reparto conjunta | **Editable por porcentaje con histórico por fecha**; por defecto 50/50 (p. ej. 40/60) |
-| Demo | Perfil demo obligatorio, editable, con datos mock y PDFs de prueba; nunca se mezcla con reales |
+| Reparto conjunta | **Editable por porcentaje**; el cambio solo aplica desde la fecha de vigencia (hoy o futura), nunca retroactivo; por defecto 50/50 |
+| Categorías | **Por ledger** (confirmado) |
+| Borrado de perfil | **Elimina todos los datos relacionados con ese perfil**; si participa en una conjunta, se debe resolver antes (pendiente de regla) |
+| Frontend | ASP.NET Core MVC + Razor + HTMX (confirmado) |
+| Demo | Perfil demo obligatorio, editable, con datos mock, PDFs de prueba y **reset para partir de cero**; nunca se mezcla con reales |
 | Persistencia | SQLite + EF Core; **una sola base de datos** para todos los perfiles |
 | Separación | Cada dato financiero queda asignado a un perfil o a una conjunta; el demo nunca se combina con reales |
 | Moneda | **EUR** únicamente; UI en español (es-ES) |
 | Bancos | **Agnóstico**: el usuario crea la institución y la plantilla de extracción; sin nombres ni lógica de banco en código, docs o fixtures |
 | PDFs | Se leen en el momento de la subida y se descartan; **no se guarda el PDF ni en la BD ni en disco de forma persistente** |
-| Backups | **Copia completa de la base SQLite**, cifrada, **solo si la BD cambió**, con retención 7 diarios / 4 semanales / 12 mensuales; sin PDFs |
+| Backups | **Copia completa de la base SQLite**, cifrada, **solo si la BD cambió**, con retención 7 diarios / 4 semanales / 12 mensuales; prueba de restauración manual mensual; sin PDFs |
 | Última importación | La UI muestra la fecha del último import y el estado de actualización por institución |
 | Capacidad | Máximo **5 GB** de datos de la app, incluyendo backups |
 | HTTPS | Certificado local de confianza; sin HTTP expuesto |
@@ -45,18 +48,19 @@ El repositorio es público y contiene solo código, documentación y fixtures si
 - **Conjunta:** ledger compartido por dos miembros con reparto editable por porcentaje e histórico; por defecto 50/50; saldo visible aparte; gastos repartidos según el porcentaje vigente.
 - **Importación PDF:** subida, extracción genérica, plantilla de extracción definida por el usuario, staging, revisión, deduplicación y confirmación. El PDF no se conserva tras procesarlo.
 - **Estado de actualización:** fecha del último import global y por institución; lista de instituciones actualizadas y pendientes según su cadencia.
-- **Categorías y reglas:** categorías propias por ledger, reglas de categorización, corrección manual y métrica de acierto de reglas.
-- **Dashboard:** saldo personal, parte en conjunta, inversiones, gastos recurrentes, gastos por categoría y total de gastos de todas las cuentas.
+- **Categorías y reglas:** categorías propias por ledger (confirmado), reglas de categorización, corrección manual y métrica de acierto de reglas. Se incluye una categoría por defecto `Inversión` para gastos de aportación a inversión.
+- **Dashboard:** saldo personal, parte en conjunta, gastos recurrentes, gastos por categoría y total de gastos de todas las cuentas.
 - **Recurrentes:** planes manuales y detección de candidatos con confirmación; nunca alta automática. El gasto recurrente de una conjunta es el gasto real de la conjunta, repartido según el porcentaje vigente.
 - **Transferencias:** internas y aportaciones a conjunta; planificación, registro manual o importado y conciliación.
-- **Inversiones:** fondos indexados/ETF en EUR; aportado frente a valor actual, con fecha de valoración.
+- **Inversiones:** fuera del MVP. Aportar 200 €/mes a inversión se registra como **gasto normal** de 200 € con categoría `Inversión`. El seguimiento de cartera y valor actual queda para una fase futura; cuando se haga, será solo personal.
 - **Demo:** datos mock completos, editable, con PDFs de prueba para ver el flujo y usarlo en el portfolio. Nunca se mezcla con perfiles reales.
-- **Backup de la base:** copia completa, cifrada, con retención y restauración documentada. Sin PDFs.
+- **Backup de la base:** copia completa, cifrada, con retención y restauración documentada. Sin PDFs. Prueba de restauración mensual.
+- **Reset de demo:** permitido para partir de cero.
 - **Exportación y borrado de datos:** se mantiene como requisito.
 
 ## 4. Contabilidad de la conjunta
 
-La conjunta es de dos miembros con reparto **editable por porcentaje**. Por defecto empieza al 50/50, pero se puede cambiar a 40/60 o cualquier otro reparto que sume 100 %. El cambio tiene fecha de vigencia: los gastos y saldos anteriores conservan el reparto histórico; los nuevos usan el nuevo.
+La conjunta es de dos miembros con reparto **editable por porcentaje**. Por defecto empieza al 50/50, pero se puede cambiar a 40/60 o cualquier otro reparto que sume 100 %. El cambio **solo aplica desde la fecha de vigencia que se elija (hoy o futura)**; no se puede aplicar al pasado. Los gastos y saldos anteriores conservan el reparto histórico; los nuevos usan el nuevo.
 
 1. **Aportación personal → conjunta:** es una **transferencia**, no ingreso ni gasto. Reduce el saldo personal y aumenta el saldo de la conjunta. **No es un gasto recurrente.**
 2. **Saldo de la conjunta:** se muestra el total y la parte de cada miembro: `saldo conjunto × % vigente`. Esa parte se muestra en una línea aparte y se incluye en el patrimonio personal.
@@ -64,7 +68,7 @@ La conjunta es de dos miembros con reparto **editable por porcentaje**. Por defe
 4. **Fórmula de gastos totales de la selección:**
    `gastos personales de los perfiles/ledgers seleccionados + suma de (gastos de cada conjunta × % del miembro seleccionado vigente en la fecha)`.
    Con un solo miembro se imputa su porcentaje; con los dos, el total una vez.
-5. **Patrimonio personal:** `saldo de cuentas personales + valor de inversiones + parte en conjunta`. La conjunta se muestra siempre como línea separada, nunca como una cuenta personal más.
+5. **Patrimonio personal:** `saldo de cuentas personales + parte en conjunta`. Las inversiones no se valoran en el MVP; las aportaciones son gasto con categoría `Inversión`. La conjunta se muestra siempre como línea separada, nunca como una cuenta personal más.
 6. **Plan recurrente:** solo aplica a gastos/ingresos reales. La aportación a la conjunta es una transferencia recurrente o puntual, sin categoría de gasto.
 
 Ejemplo 50/50: aportas 400 € y la conjunta gasta 350 €. El saldo de la conjunta son 50 €; tu parte son 25 €; tu gasto imputado es 175 €. Si se seleccionan los dos miembros, el gasto de la conjunta cuenta 350 € una sola vez.
@@ -94,15 +98,20 @@ Ejemplo 40/60: si tu porcentaje vigente es 40 %, un gasto nuevo de 350 € te im
 - Categorización mediante modelo ML local; queda como posible mejora posterior. La métrica de acierto se mantiene para reglas.
 - Multiusuario real: los perfiles no son cuentas ni barreras de seguridad.
 - Adaptadores de banco con nombres o formatos concretos en el código.
+- Seguimiento de inversiones, valoración de cartera y rentabilidad (fase futura; en el MVP la aportación es gasto con categoría `Inversión`).
+- Validación de que el PDF corresponde a la institución seleccionada leyendo logos/texto (mejora futura).
+- Inversiones en cuentas conjuntas (fuera de la fase futura inicial; cuando se hagan, solo personales).
 
 ## 7. Criterios de éxito
 
 - Un PDF de prueba o del usuario se procesa en el momento, se extraen movimientos y el PDF se descarta.
 - Se pueden crear tantos perfiles y ledgers reales como se quiera y abrir cualquier combinación sin mezclar el demo.
 - El dashboard muestra por separado saldo personal, parte en conjunta y gastos totales; los gastos de conjunta se reparten según el porcentaje vigente sin duplicarse.
-- El porcentaje de conjunta se puede cambiar con vigencia por fecha sin alterar el histórico.
+- Las aportaciones a inversión se registran como gasto con categoría `Inversión`; no hay valoración de cartera en el MVP.
+- El porcentaje de conjunta se puede cambiar con vigencia hoy o futura sin alterar el histórico.
 - La UI muestra la fecha del último import y qué instituciones están actualizadas o pendientes.
-- Existe un backup completo cifrado de la base con retención 7/4/12, que no crea copia si no hay cambios, y una restauración probada manualmente.
+- Existe un backup completo cifrado de la base con retención 7/4/12, que no crea copia si no hay cambios, y una restauración probada mensualmente.
+- El perfil demo se puede resetear para partir de cero.
 - La app arranca solo cuando el usuario ejecuta `start.cmd` y escucha únicamente en loopback con HTTPS local.
 - El uso de disco se mantiene por debajo de 5 GB.
 - El repositorio público no contiene datos, PDFs, claves, certificados ni nombres de bancos.
@@ -111,8 +120,10 @@ Ejemplo 40/60: si tu porcentaje vigente es 40 %, un gasto nuevo de 350 € te im
 
 ## 8. Preguntas abiertas que afectan al alcance
 
-- ¿Te vale MVC + Razor + HTMX (el worker PDF separado ya está aprobado)?
 - ¿Cada cuánto consideras que una institución está «pendiente»: 30 días por defecto, mensual, o configurable por institución?
-- ¿El cambio de porcentaje de conjunta debe aplicar solo a partir de hoy o permitir fecha futura?
-- ¿El perfil demo puede importar cualquier PDF de prueba o se restringe a una carpeta de fixtures?
+- ¿La plantilla de extracción se crea mapeando columnas en la UI, con reglas, o con ambas?
+- ¿Los PDFs de tus bancos traen capa de texto o son escaneados? Si son texto, OCR solo será fallback.
+- ¿Qué pasa si borras un perfil que pertenece a una conjunta: se bloquea hasta quitarlo, o se borra también la conjunta?
+- ¿Quieres un conjunto de categorías por defecto además de `Inversión`, o solo `Inversión` y el resto las creas tú?
+- ¿Qué debe incluir la exportación: JSON completo, CSV de movimientos, ambos?
 - ¿Los perfiles de pareja/madre comparten tu usuario de Windows o usan cuentas Windows distintas?

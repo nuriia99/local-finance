@@ -62,7 +62,7 @@ Si el perfil de la pareja o de la madre se usa desde el mismo usuario de Windows
 | Backup robado | Fuga de toda la base | Cifrado autenticado, ACL, ubicación fuera del repo |
 | Pérdida de la clave de backup | Backups irrecuperables | DPAPI + frase de recuperación offline documentada |
 | Dependencia comprometida | Código malicioso en build | Versiones estables, lock centralizado, revisión de dependencias |
-| Pérdida de disco | Pérdida de datos | Backup completo cifrado; prueba de restauración manual |
+| Pérdida de disco | Pérdida de datos | Backup completo cifrado; prueba de restauración manual mensual |
 
 ## 5. Repositorio público y licencia
 
@@ -120,7 +120,7 @@ Condiciones obligatorias:
 
 ### Qué se copia
 
-- Toda la base SQLite: perfiles, ledgers, instituciones, plantillas, cuentas, movimientos, categorías, reglas, recurrentes, inversiones y configuración.
+- Toda la base SQLite: perfiles, ledgers, instituciones, plantillas, cuentas, movimientos, categorías, reglas, recurrentes y configuración. No hay tablas de inversiones en el MVP.
 - No se copian PDFs porque no se almacenan.
 - No hay backup parcial por tablas.
 
@@ -155,7 +155,7 @@ Condiciones obligatorias:
 - Se descifra y valida el backup.
 - Se sustituye la BD con la app en estado seguro.
 - Se conserva la BD actual como `.pre-restore` hasta confirmar.
-- Prueba de restauración manual documentada; sin tests de integración.
+- Prueba de restauración manual **mensual** documentada; sin tests de integración.
 
 ## 10. Demo y aislamiento
 
@@ -165,7 +165,7 @@ Condiciones obligatorias:
 - La consulta multiperfil rechaza cualquier mezcla de demo con reales.
 - La UI muestra el modo demo de forma inequívoca.
 - El demo nunca debe contener datos reales; los PDFs de prueba se descartan tras procesar.
-- Pendiente: decidir si el demo se puede resetear o si basta con borrar sus movimientos.
+- El demo se puede resetear para partir de cero; el reset no toca ledgers reales.
 
 ## 11. Riesgos aceptados y pendientes
 
@@ -180,5 +180,6 @@ Pendientes:
 - ¿Mismo usuario de Windows para pareja/madre?
 - ¿BitLocker activo?
 - ¿Cadencia por defecto de institución pendiente: 30 días?
-- ¿Frecuencia de prueba de restauración?
-- ¿El demo puede importar cualquier PDF de prueba?
+- ¿Qué pasa si se borra un perfil que pertenece a una conjunta?
+- ¿Qué categorías por defecto además de `Inversión`?
+- ¿Qué incluye la exportación/borrado?
