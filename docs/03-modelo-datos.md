@@ -13,10 +13,10 @@ El usuario pidió que todos los datos vivan en la misma base, pero asignados a u
 | Tipo de `Ledger` | Propietario | Uso |
 |---|---|---|
 | `Personal` | Un `Profile` real | Datos personales; puede haber varios por perfil |
-| `Joint` | Dos `Profile` reales como miembros | Cuenta conjunta compartida al 50/50 |
+| `Joint` | Dos `Profile` reales como miembros | Cuenta conjunta compartida con reparto editable; por defecto 50/50 |
 | `Demo` | Un `Profile` demo | Datos mock y PDFs de prueba |
 
-Se pueden crear **tantos perfiles y ledgers personales como se quiera** y **tantos ledgers conjuntos como se quiera**. Cada conjunta tiene exactamente dos miembros reales y reparto 50/50. El demo solo se consulta solo; nunca se mezcla con reales.
+Se pueden crear **tantos perfiles y ledgers personales como se quiera** y **tantos ledgers conjuntos como se quiera**. Cada conjunta tiene exactamente dos miembros reales y un reparto por porcentaje editable (por defecto 50/50; puede ser 40/60, etc.) con histórico por fecha. El demo solo se consulta solo; nunca se mezcla con reales.
 
 Reglas de selección:
 
@@ -35,10 +35,14 @@ Reglas de selección:
 | `Profile` | `Id`, `Name`, `Kind` (`Real`/`Demo`), `IsArchived`, `CreatedAt` | El demo es obligatorio y no se elimina |
 | `Ledger` | `Id`, `Kind` (`Personal`/`Joint`/`Demo`), `Name`, `OwnerProfileId?`, `CreatedAt` | `OwnerProfileId` solo para `Personal`/`Demo` |
 | `JointMember` | `LedgerId`, `ProfileId`, `JoinedAt` | Solo perfiles reales; exactamente dos en el MVP |
+| `JointShare` | `Id`, `LedgerId`, `ProfileId`, `ShareBasisPoints`, `ValidFrom`, `CreatedAt` | Histórico de porcentajes; `10000` = 100 % |
 
 - Un `Profile` real puede tener uno o varios `Ledger` `Personal`.
 - El perfil demo tiene exactamente un `Ledger` `Demo`.
-- `JointMember` no guarda porcentaje: el reparto es siempre 50/50 en el MVP.
+- `JointShare.ShareBasisPoints` va de 1 a 9999; para cada fecha, los dos miembros deben sumar exactamente 10000.
+- Al crear la conjunta se inserta 5000/5000 con `ValidFrom` = fecha de alta.
+- Al cambiar el reparto se insertan dos filas nuevas para ambos miembros con la misma `ValidFrom` (fecha de vigencia) y suma 10000. El histórico no se modifica.
+- El porcentaje vigente de una fecha es el último `ValidFrom <= fecha`; el porcentaje actual usa la fecha de hoy.
 
 ### 2.2 Instituciones y plantillas de extracción
 
@@ -106,7 +110,7 @@ Propuesta: categorías por ledger; en el dashboard combinado se agrupa por `Syst
 
 - Los candidatos se calculan por repetición de importe/concepto/cadencia; nunca se convierten en plan ni en movimiento sin confirmación.
 - Una aportación recurrente a conjunta es `RecurringPlan.Kind = Transfer` con `IsJointContribution = true` y origen en el ledger personal del miembro.
-- El **gasto recurrente** de una conjunta es un gasto real de la conjunta; se imputa 50/50 a los miembros.
+- El **gasto recurrente** de una conjunta es un gasto real de la conjunta; se imputa a cada miembro según su porcentaje vigente en la fecha del gasto.
 - El plan se concilia con movimientos reales manuales o importados. Si no hay importación, el usuario registra el movimiento a mano.
 
 ### 2.7 Inversiones
@@ -133,6 +137,8 @@ No hay operaciones de compra/venta ni rentabilidad ponderada en el MVP. Si apare
 Profile 1 ── 1..N Ledger (Personal)
 Profile 1 ── 1 Ledger (Demo)
 Profile N ── N Ledger (Joint)  vía JointMember (2 miembros por conjunta en MVP)
+Ledger 1 ── N JointShare
+Profile 1 ── N JointShare  (histórico de porcentaje por ledger conjunto)
 Ledger 1 ── N Account
 Ledger 1 ── N Institution
 Ledger 1 ── N ExtractionTemplate
@@ -153,9 +159,11 @@ Category 1 ── N CategorizationRule
 Investment 1 ── N InvestmentValuation
 ```
 
-## 4. Contabilidad de la conjunta al 50/50
+## 4. Contabilidad de la conjunta con porcentaje editable
 
-Ejemplo: perfil «yo» aporta 400 €/mes a una conjunta. La conjunta gasta 350 € en supermercado.
+El reparto por defecto es 50/50 y se puede cambiar (por ejemplo, 40/60) con fecha de vigencia. Los gastos y saldos anteriores conservan el porcentaje histórico; los nuevos usan el porcentaje vigente.
+
+Ejemplo 50/50: perfil «yo» aporta 400 €/mes a una conjunta. La conjunta gasta 350 € en supermercado.
 
 | Hecho | Tipo | Saldo personal | Saldo conjunta | Gasto imputado a «yo» |
 |---|---|---|---|---|
@@ -163,11 +171,13 @@ Ejemplo: perfil «yo» aporta 400 €/mes a una conjunta. La conjunta gasta 350 
 | Gasto conjunto 350 € | Gasto normal en ledger `Joint` | 0 € | −350 € | +175 € |
 
 - Saldo de la conjunta: 50 €.
-- Parte de «yo» en la conjunta: 25 € (50 %), mostrada como línea aparte.
-- Gasto de «yo» en el período: 175 € por la conjunta, más sus gastos personales.
+- Parte de «yo» en la conjunta: `50 € × 50 % = 25 €`, mostrada como línea aparte.
+- Gasto de «yo» en el período: `350 € × 50 % = 175 €`, más sus gastos personales.
 - Si se seleccionan «yo» y «pareja»: la conjunta cuenta 350 € una sola vez; la parte en conjunta suma 50 € una sola vez.
 - Patrimonio personal: cuentas personales + inversiones + parte en conjunta.
-- La aportación no es gasto recurrente. El gasto recurrente es el gasto real de la conjunta, repartido 50/50.
+- La aportación no es gasto recurrente. El gasto recurrente es el gasto real de la conjunta, repartido según el porcentaje vigente.
+
+Ejemplo 40/60: si el porcentaje vigente de «yo» es 40 %, un gasto nuevo de 350 € imputa `350 × 40 % = 140 €`. Un gasto anterior al cambio conserva el 50 % histórico.
 
 ## 5. Invariantes
 
@@ -179,15 +189,17 @@ Ejemplo: perfil «yo» aporta 400 €/mes a una conjunta. La conjunta gasta 350 
 6. Un `Ledger` `Joint` solo admite miembros reales, exactamente dos en el MVP. El perfil demo no puede ser miembro.
 7. No se pueden crear transferencias entre un ledger demo y cualquier ledger real.
 8. Una selección es válida si contiene solo ledgers reales, o si es exactamente el ledger demo. Nunca mezcla.
-9. Los gastos de una conjunta se reparten 50/50 entre sus miembros; una selección con los dos miembros los cuenta una sola vez.
+9. Los gastos de una conjunta se reparten según el porcentaje vigente en la fecha del gasto; una selección con los dos miembros los cuenta una sola vez.
 10. Las transferencias y aportaciones no son ingreso ni gasto de consumo. No llevan categoría.
-11. El saldo de la conjunta no es una cuenta personal: se muestra aparte. La parte de cada miembro es el 50 % y se suma al patrimonio personal como línea separada.
+11. El saldo de la conjunta no es una cuenta personal: se muestra aparte. La parte de cada miembro es `saldo × porcentaje vigente` y se suma al patrimonio personal como línea separada.
 12. Los importes se guardan en céntimos enteros y moneda fija EUR. No hay campo de moneda variable.
 13. El perfil demo siempre existe y no se elimina. Es editable, puede importar PDFs de prueba y nunca se mezcla con reales.
 14. El PDF no se persiste: no hay ruta, nombre de archivo ni blob en la BD. Solo hash y metadatos de importación.
 15. Cualquier plantilla de extracción es dato del usuario; el código no contiene nombres ni reglas de bancos concretos.
 16. `ImportBatch.InstitutionId` debe coincidir con la institución de la cuenta y se usa para calcular última actualización y pendientes.
 17. El borrado de un perfil real no puede dejar huérfanos: se propone archivar; el borrado físico exige decisión explícita y elimina o reasigna sus datos. Pendiente.
+18. Para cada conjunta y fecha, los porcentajes de sus dos miembros deben existir y sumar exactamente 10000 basis points. Un miembro debe tener entre 1 y 9999.
+19. Un cambio de porcentaje se registra como nuevo `JointShare` con `ValidFrom`; no se modifica el histórico anterior.
 
 ## 6. Índices y restricciones propuestos
 
@@ -196,6 +208,7 @@ Ejemplo: perfil «yo» aporta 400 €/mes a una conjunta. La conjunta gasta 350 
 - `Transaction(TransferId)` y `Transfer(RecurringPlanId)`.
 - `ImportBatch(LedgerId, SourceSha256)` único para evitar reimportar el mismo PDF en el mismo ledger.
 - `ImportBatch(InstitutionId, ImportedAt)` para estado de actualización.
+- `JointShare(LedgerId, ProfileId, ValidFrom)` único y `JointShare(LedgerId, ValidFrom)` para resolver el porcentaje vigente.
 - `Account(LedgerId, IsArchived)`.
 - `Institution(LedgerId, Name)` único.
 - `ExtractionTemplate(LedgerId, Name, Version)`.
@@ -210,8 +223,9 @@ La huella de deduplicación de movimientos se decidirá con las plantillas del u
 
 - Se copia **toda la base SQLite**, no un subconjunto de tablas.
 - El PDF no entra en el backup porque no se almacena.
-- Se comprime y se cifra; la copia incluye perfiles, ledgers, instituciones, plantillas, cuentas, movimientos, categorías, reglas, recurrentes, inversiones y configuración.
-- Frecuencia: al arrancar si la última copia tiene más de 24 h, tras importación con límite de una por hora, y manual.
+- Se comprime y se cifra; la copia incluye perfiles, ledgers, porcentajes históricos, instituciones, plantillas, cuentas, movimientos, categorías, reglas, recurrentes, inversiones y configuración.
+- **Si `DataVersion` no cambió desde el último backup válido, no se crea copia.** El estado de la última copia se guarda fuera de la BD. `DataVersion` se incrementa con triggers de SQLite en cada escritura de datos.
+- Frecuencia: al arrancar si la última copia tiene más de 24 h, tras importación con límite de una por hora, y manual; siempre con la comprobación de cambios.
 - Retención: 7 diarios / 4 semanales / 12 mensuales.
 - Cifrado y clave: AES-256-GCM con clave maestra aleatoria protegida con DPAPI y frase de recuperación offline. El detalle está en `02-arquitectura.md`.
 - Restauración: se descifra, se valida y se sustituye la BD con la app en estado seguro; se conserva la BD actual como `.pre-restore` hasta confirmar.
@@ -227,6 +241,7 @@ La huella de deduplicación de movimientos se decidirá con las plantillas del u
 ## 9. Puntos abiertos del modelo
 
 - ¿Cada cuánto se considera una institución pendiente: 30 días por defecto o configurable por institución?
+- ¿El cambio de porcentaje de conjunta puede ser con fecha futura o solo desde hoy?
 - ¿El backup se prueba restaurando manualmente cada cuánto?
 - ¿Categorías por ledger o catálogo compartido?
 - ¿Borrado/archivado de perfiles y qué pasa con sus datos?

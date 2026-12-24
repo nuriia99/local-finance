@@ -21,22 +21,22 @@ El repositorio es público y contiene solo código, documentación y fixtures si
 | Moneda | EUR |
 | Bancos | Agnóstico: el usuario define institución y plantilla; sin nombres de bancos en el repo |
 | PDFs | Se leen al subirlos y se descartan; no se guardan en BD ni en disco |
-| Backup | Base SQLite completa, cifrada; 7 diarios / 4 semanales / 12 mensuales |
+| Backup | Base SQLite completa, cifrada; solo si cambia; 7 diarios / 4 semanales / 12 mensuales |
 | Límite | 5 GB de datos de la app, incluyendo backups |
 | HTTPS | Certificado local de confianza en loopback |
 | Tests | Unitarios y de arquitectura; sin tests de integración |
-| Seguridad PR | Workflow `pr-security` que analiza cada PR |
+| Seguridad PR | Workflow `pr-security` que analiza archivos/secretos y puertas traseras en cada PR |
 | Licencia | MIT |
 
-## Cuentas conjuntas al 50/50
+## Cuentas conjuntas con reparto editable
 
-Una conjunta es un `Ledger` compartido por dos perfiles reales.
+Una conjunta es un `Ledger` compartido por dos perfiles reales. Por defecto empieza al 50/50, pero el porcentaje se puede cambiar (por ejemplo, 40/60) con fecha de vigencia; los gastos y saldos anteriores conservan el reparto histórico.
 
 - Una aportación personal a la conjunta es una **transferencia**: no es ingreso, gasto ni gasto recurrente.
-- El saldo de la conjunta se muestra aparte. La parte de cada miembro es el 50 % y se suma al patrimonio personal como línea separada.
-- Cada gasto de la conjunta se imputa al 50 % a cada miembro. El gasto recurrente es el gasto real de la conjunta, no la aportación.
+- El saldo de la conjunta se muestra aparte. La parte de cada miembro es `saldo × % vigente` y se suma al patrimonio personal como línea separada.
+- Cada gasto de la conjunta se imputa a cada miembro según su porcentaje vigente en la fecha del gasto. El gasto recurrente es el gasto real de la conjunta, no la aportación.
 - Si se seleccionan los dos, se cuenta una sola vez.
-- `Gastos totales = gastos personales + (gastos de conjunta × 50 % por miembro seleccionado)`.
+- `Gastos totales = gastos personales + (gastos de conjunta × % del miembro seleccionado vigente en la fecha)`.
 
 ## Qué es un `Ledger`
 
@@ -44,7 +44,7 @@ Un `Ledger` es una partición de datos: el conjunto al que pertenecen cuentas, m
 
 - **Personal:** pertenece a un perfil real; puede haber varios por perfil.
 - **Demo:** pertenece al perfil demo.
-- **Joint:** es la cuenta conjunta compartida por dos perfiles reales.
+- **Joint:** es la cuenta conjunta compartida por dos perfiles reales, con porcentaje editable e histórico.
 
 El usuario ve perfiles/ledgers; la base separa por `Ledger`. Así la conjunta no se duplica entre miembros y el demo no se mezcla con datos reales.
 
@@ -62,13 +62,14 @@ No es una obligación del lenguaje: es una decisión de aislamiento. El coste es
 - No hay adaptadores por banco ni nombres de entidades financieras en el código, los tests, los fixtures o la documentación.
 - Los tests usan PDFs sintéticos genéricos.
 - Las capturas y datos de ejemplo usan el perfil demo.
-- Cada PR ejecuta un análisis de archivos y contenido sensible.
+- Cada PR ejecuta un análisis de archivos, contenido sensible y puertas traseras.
 
 ## Backup
 
 - Se copia **toda la base SQLite**, no una selección de tablas.
+- **Si no ha cambiado ningún dato desde la última copia válida, no se crea una copia nueva.** Se compara un contador lógico `DataVersion` incrementado en cada escritura.
 - Cifrado autenticado con AES-256-GCM y clave maestra protegida con DPAPI; frase de recuperación offline.
-- Frecuencia: al arrancar si la última copia tiene más de 24 h, tras importación (máximo una por hora) y manual.
+- Frecuencia: al arrancar si la última copia tiene más de 24 h, tras importación (máximo una por hora) y manual; siempre saltando si no hay cambios.
 - Retención: 7 diarios, 4 semanales y 12 mensuales.
 - Restauración documentada y probada manualmente; no entra en tests de integración.
 - Los backups no incluyen PDFs y viven fuera del repositorio.
@@ -112,7 +113,7 @@ Stack previsto:
 src/        1.Presentation · 2.Application · 3.Domain · 4.Infrastructure · 5.XCutting
 tests/      tests unitarios y de arquitectura por capa
 tools/      worker PDF (propuesto)
-scripts/    check-sensitive.sh
+scripts/    check-sensitive.sh · check-backdoors.sh
 .github/    workflows/pr-security.yml
 docs/       visión, arquitectura, modelo de datos, seguridad y roadmap
 ```

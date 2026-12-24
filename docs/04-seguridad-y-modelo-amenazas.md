@@ -11,8 +11,8 @@
 - **El repositorio es público** (MIT) y contiene solo código, documentación y fixtures sintéticos. Nunca datos, PDFs, backups, certificados, claves ni nombres de instituciones financieras.
 - **El código es agnóstico de banco.** El nombre de la institución y la plantilla viven en SQLite, fuera del repo.
 - **El PDF no se guarda.** Se lee en el momento de la subida, se extrae y se descarta.
-- **Backup completo de la base SQLite**, cifrado, fuera del repo y con retención 7/4/12. No incluye PDFs porque no se almacenan.
-- **Cada PR pasa un análisis automático** de archivos y contenido sensible (`pr-security`).
+- **Backup completo de la base SQLite**, cifrado, fuera del repo y con retención 7/4/12. No incluye PDFs porque no se almacenan. Si la base no cambió desde la última copia, no se crea una nueva.
+- **Cada PR pasa un análisis automático** de archivos/contenido sensible y de puertas traseras (`pr-security`).
 
 ## 2. Activos a proteger
 
@@ -56,6 +56,8 @@ Si el perfil de la pareja o de la madre se usa desde el mismo usuario de Windows
 | Repo público con datos | Exposición permanente e irreversible | `.gitignore`, `pr-security`, fixtures sintéticos, revisión de historial |
 | Nombres de bancos en repo | Revelar entidades usadas | Código agnóstico; institución/plantilla solo en SQLite; docs/tests sin nombres |
 | Secreto en un PR | Publicación accidental | Workflow `pr-security` + revisión humana; sin secretos en el repo |
+| Puerta trasera en un PR | Ejecución de shell, descarga, red, persistencia o código dinámico no revisado | `check-backdoors.sh` sobre código/scripts + revisión humana; excepciones justificadas en un PR revisado |
+| Escaneo estático insuficiente | Falso negativo | Reducir superficie, revisar dependencias y PRs; no sustituye revisión |
 | Certificado/clave en repo | Suplantación local | Certificado en almacén Windows; clave privada nunca en git; regenerable |
 | Backup robado | Fuga de toda la base | Cifrado autenticado, ACL, ubicación fuera del repo |
 | Pérdida de la clave de backup | Backups irrecuperables | DPAPI + frase de recuperación offline documentada |
@@ -80,13 +82,22 @@ Condiciones obligatorias:
 
 ## 6. Análisis automático de PR
 
-- Workflow `.github/workflows/pr-security.yml` en `pull_request` contra `main`.
-- Script `scripts/check-sensitive.sh` sobre el diff del PR.
-- Bloquea extensiones/rutas sensibles: PDFs, SQLite, backups, certificados, claves, `.env`, logs, exports, CSV/XLS, archivos comprimidos y binarios no permitidos.
-- Bloquea patrones: claves privadas, tokens de GitHub, API keys, contraseñas embebidas, cadenas de conexión y rutas absolutas de usuario.
+- Workflow `.github/workflows/pr-security.yml` en `pull_request` contra `main`, en push a `main` y manual.
+- `scripts/check-sensitive.sh` sobre todo el árbol versionado.
+- Bloquea extensiones/rutas sensibles: PDFs, SQLite, backups, certificados, claves, `.env`, logs, exports, CSV/XLS, archivos comprimidos, binarios e imágenes.
+- Bloquea patrones: claves privadas, tokens de GitHub, API keys, contraseñas embebidas, cadenas de conexión, rutas absolutas de usuario e IBAN.
+- `scripts/check-backdoors.sh` sobre código, scripts y configuración:
+  - ejecución de shell (`cmd /c`, powershell, bash -c, etc.);
+  - descargas (`Invoke-WebRequest`, `DownloadString`, `certutil`, `bitsadmin`, `mshta`, etc.);
+  - carga dinámica de código (`Assembly.Load`, `CSharpScript`, `Reflection.Emit`, `DynamicMethod`);
+  - P/Invoke o APIs nativas no revisadas (`DllImport`, `LibraryImport`, `NativeLibrary.Load`);
+  - red no justificada (`HttpClient`, `WebClient`, sockets, `HttpListener`, named pipes);
+  - persistencia/autostart (`schtasks`, `Register-ScheduledTask`, `CurrentVersion\Run`);
+  - ofuscación (`FromBase64String`, `EncodedCommand`, `eval`, `exec`);
+  - `Process.Start`/`ProcessStartInfo` sin revisión.
+- No imprime el contenido sensible ni el código que coincide; solo archivo y línea.
 - Revisa también los archivos ya versionados para detectar algo que se coló antes.
 - No sustituye la revisión humana; es una red de seguridad.
-- No puede detectar por sí solo un nombre de banco inventado o un dato personal escrito en prosa; por eso la revisión humana sigue siendo obligatoria.
 
 ## 7. PDF y worker aislado
 
@@ -121,11 +132,20 @@ Condiciones obligatorias:
 - Frase de recuperación offline para restaurar si se pierde el perfil de Windows.
 - La clave nunca se incluye dentro del backup ni en el repositorio.
 
+### Cuándo no se copia
+
+- `DataVersion` es un contador lógico incrementado por triggers de SQLite en cada escritura de datos.
+- `backup-state.json` (fuera de la BD) guarda la última versión copiada y el archivo resultante.
+- Si `DataVersion == LastBackupDataVersion` y el último backup existe y es válido, no se crea copia; se informa «sin cambios».
+- Si no hay backup previo, falta el archivo, está corrupto o la versión cambió, se crea la copia.
+- La comprobación es lógica, no por fecha del fichero. Abrir la app sin cambiar datos no genera copia.
+- La versión se lee en el snapshot de lectura; si hay escrituras durante el backup, la siguiente ejecución verá la versión nueva.
+
 ### Frecuencia y retención
 
-- Al arrancar la app si la última copia tiene más de 24 h.
-- Tras una importación completada, con límite de una copia por hora.
-- Manual desde la UI.
+- Al arrancar la app si la última copia tiene más de 24 h y la base cambió.
+- Tras una importación completada, con límite de una copia por hora y si cambió.
+- Manual desde la UI; si no hay cambios, se salta y se avisa.
 - Retención: 7 diarios, 4 semanales, 12 mensuales.
 - Sin servicio ni tarea programada: si la app no se abre, no hay backup.
 - Los backups cuentan para el límite de 5 GB.

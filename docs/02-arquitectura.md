@@ -40,7 +40,7 @@ Un `Ledger` es una **partición de datos**: el conjunto al que pertenecen cuenta
 
 - `Ledger` **Personal**: pertenece a un perfil real. Un perfil puede tener uno o varios ledgers personales.
 - `Ledger` **Demo**: pertenece al perfil demo.
-- `Ledger` **Joint**: es una cuenta conjunta, compartida por dos perfiles reales al 50/50.
+- `Ledger` **Joint**: es una cuenta conjunta, compartida por dos perfiles reales con reparto editable por porcentaje. Por defecto 50/50; puede ser 40/60 u otro que sume 100 %. Los cambios tienen fecha de vigencia.
 
 El usuario puede crear **tantos perfiles y ledgers como quiera** y abrir cualquier conjunto de ledgers reales en el dashboard. El límite es el disco y el 5 GB. El demo solo se abre solo y nunca se mezcla con ledgers reales.
 
@@ -59,6 +59,14 @@ La app y el worker hablan por **stdin/stdout**; no hay HTTP, ni socket de red, n
 5. La app impone timeout y tamaño máximo de salida. Si el worker tarda o se pasa, mata el proceso.
 6. La app valida el JSON contra el contrato versionado; si es inválido, falla la importación y no toca la BD.
 7. La app aplica la plantilla de extracción del usuario, muestra staging y confirma los movimientos. Los bytes del PDF se descartan.
+
+### stdin/stdout no es un broker
+
+- En RabbitMQ la app publica un mensaje en un broker, que lo encola y lo entrega a otro proceso; hay red, colas, acknowledgements y persistencia.
+- Con stdin/stdout el sistema operativo crea **tuberías (pipes)** entre dos procesos locales. Lo que un proceso escribe en su salida estándar lo lee el otro; no hay broker, ni cola, ni red, ni persistencia.
+- Es comunicación **síncrona y uno a uno**: un proceso hijo por PDF, una petición y una respuesta. Si el worker muere, la app lo detecta y falla la importación.
+- Ventajas: menos piezas, sin puertos, sin servicios, sin colas, sin credenciales y sin datos en tránsito por red.
+- Límites: no sirve para repartir trabajo entre varios consumidores, ni para reintentos persistentes, ni para comunicación entre máquinas. Para este caso no hace falta.
 
 ### Contrato JSON (resumen)
 
@@ -139,11 +147,20 @@ Se copia la base SQLite **completa**, sin selección parcial de tablas. Los PDFs
 - Se ofrece una **frase de recuperación** para guardar fuera del equipo; sin ella, un backup no se puede recuperar si se pierde el perfil de Windows.
 - El backup incluye un identificador de formato y versión; no incluye la clave.
 
+### Cuándo se hace y cuándo no
+
+- La base mantiene un contador lógico `DataVersion` que se incrementa en la misma transacción de cualquier escritura (triggers de SQLite sobre las tablas de datos).
+- El servicio guarda fuera de la BD, en `backup-state.json`, la última versión copiada y el archivo resultante.
+- Si `DataVersion == LastBackupDataVersion` y el último backup existe y es válido, **no se crea ninguna copia**; se informa «sin cambios».
+- Si no coincide, no hay backup previo, o el archivo falta/corrupto, se hace la copia.
+- La comparación es lógica, no por fecha del fichero: abrir la app o cambiar solo una preferencia visual no genera una copia si no cambia la base.
+- La versión se lee dentro del snapshot de lectura; si hay escrituras durante el backup, la siguiente ejecución verá la versión nueva y copiará.
+
 ### Frecuencia
 
-- Automática al arrancar la app si la última copia tiene más de 24 h.
-- Tras una importación completa, con límite de una copia por hora.
-- Manual desde la UI cuando el usuario quiera.
+- Automática al arrancar la app si la última copia tiene más de 24 h **y la base cambió**.
+- Tras una importación completa, con límite de una copia por hora **y si cambió**.
+- Manual desde la UI; si no hay cambios, también se salta y se avisa.
 - No hay servicio ni tarea programada: si la app no se abre, no se hace backup.
 
 ### Restauración
@@ -173,7 +190,7 @@ Se copia la base SQLite **completa**, sin selección parcial de tablas. Los PDFs
 | Persistencia | EF Core + SQLite | Un solo fichero, sin servidor |
 | PDF | Worker separado por stdin/stdout | Aislamiento de entrada no confiable |
 | Plantillas | Datos del usuario en SQLite | Cero nombres/lógica de bancos en el repo |
-| Backups | SQLite completo + compresión + AES-256-GCM + DPAPI | Copia simple, cifrada y restaurable |
+| Backups | SQLite completo + compresión + AES-256-GCM + DPAPI; solo si cambió | Copia simple, cifrada y restaurable sin copias redundantes |
 | HTTPS | Certificado local de confianza en `CurrentUser` | Contexto seguro local |
 | Tests | xUnit + FluentAssertions 7.x + NetArchTest | Regla global |
 | CI | GitHub Actions: build + test + format + `pr-security` | Repo público; sin secretos |
@@ -227,7 +244,8 @@ Aplica la estructura obligatoria de AGENTS:
 /tools
   LocalFinance.Tools.PdfWorker/              # propuesto; requiere aprobación
 /scripts
-  check-sensitive.sh                         # análisis de PR
+  check-sensitive.sh                         # archivos y secretos
+  check-backdoors.sh                         # puertas traseras y APIs peligrosas
 /.github/workflows
   pr-security.yml
 /docs
@@ -235,11 +253,14 @@ Aplica la estructura obligatoria de AGENTS:
 
 ## 11. Seguridad de PR
 
-- Workflow `pr-security` en cada `pull_request` contra `main`.
-- Se ejecuta `scripts/check-sensitive.sh` sobre el diff del PR.
-- Bloquea extensiones y rutas sensibles: PDFs, SQLite, backups, certificados, claves, `.env`, logs, exports, datos.
-- Bloquea patrones de secretos, claves privadas, tokens, contraseñas embebidas y rutas absolutas de usuario.
-- Revisa también los archivos ya versionados por si algo se coló antes.
+- Workflow `pr-security` en cada `pull_request` contra `main`; también en push a `main` y manual.
+- Se ejecuta `scripts/check-sensitive.sh` sobre el árbol versionado completo.
+- Bloquea extensiones y rutas sensibles: PDFs, SQLite, backups, certificados, claves, `.env`, logs, exports, binarios e imágenes.
+- Bloquea patrones de secretos, claves privadas, tokens, contraseñas embebidas, cadenas de conexión, rutas absolutas de usuario e IBAN.
+- Se ejecuta `scripts/check-backdoors.sh` sobre código, scripts y configuración.
+- Bloquea ejecución de shell, descargas, carga dinámica de ensamblados, reflexión emit, P/Invoke no revisado, APIs nativas, sockets/red no justificada, persistencia/autostart, ofuscación (base64/eval) y `Process.Start`/`ProcessStartInfo` sin revisión.
+- El escaneo de puertas traseras no puede demostrar ausencia de una puerta trasera; es una barrera automática y la revisión humana sigue siendo obligatoria.
+- No imprime el contenido sensible encontrado, solo archivo y línea.
 - No sustituye la revisión humana; es una red de seguridad.
 
 ## 12. Riesgos
@@ -254,6 +275,7 @@ Aplica la estructura obligatoria de AGENTS:
 | Plantillas genéricas | Peor precisión que un parser a medida | UI de mapeo, plantillas por institución, staging y revisión |
 | Solo unit tests | EF/SQLite, certificado, worker y backup sin cobertura real | Infraestructura fina; smoke manual documentado |
 | Repo público | Exposición de código y superficie de ataque | `pr-security`, `.gitignore`, sin datos/nombres de bancos |
+| Escaneo de puertas traseras | Falso negativo o falso positivo | Lista de APIs peligrosas + revisión humana; cualquier excepción se justifica en un PR revisado |
 | HTMX | Menos interactividad que Blazor | Aceptable para CRUD/dashboards; JS puntual si hace falta |
 
 ## 13. Puntos abiertos
