@@ -112,7 +112,7 @@ Stack previsto:
 ```
 src/        1.Presentation · 2.Application · 3.Domain · 4.Infrastructure · 5.XCutting
 tests/      tests unitarios y de arquitectura por capa
-tools/      worker PDF (propuesto)
+tools/      worker PDF
 scripts/    check-sensitive.sh · check-backdoors.sh
 .github/    workflows/pr-security.yml
 docs/       visión, arquitectura, modelo de datos, seguridad y roadmap

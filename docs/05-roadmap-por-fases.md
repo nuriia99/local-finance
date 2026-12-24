@@ -117,7 +117,7 @@
 
 | Fase | Pregunta |
 |---|---|
-| F0 | Frontend MVC + HTMX o Blazor; worker separado o in-process; CI |
+| F0 | Frontend MVC + HTMX o Blazor; CI |
 | F1 | Cadencia de institución pendiente por defecto; demo reset; fecha de vigencia del porcentaje de conjunta |
 | F2 | Cómo se define la plantilla: reglas, mapeo de columnas o ambas; OCR local |
 | F3 | Criterios de recurrencia y qué se considera gasto recurrente |
