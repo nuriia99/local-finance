@@ -12,7 +12,7 @@
 - **El código es agnóstico de banco.** El nombre de la institución y la plantilla viven en SQLite, fuera del repo.
 - **El PDF no se guarda.** Se lee en el momento de la subida, se extrae y se descarta.
 - **Backup completo de la base SQLite**, cifrado, fuera del repo y con retención 7/4/12. No incluye PDFs porque no se almacenan. Si la base no cambió desde la última copia, no se crea una nueva.
-- **Cada PR pasa un análisis automático** de archivos/contenido sensible y de puertas traseras (`pr-security`).
+- **Cada PR pasa una mini auditoría automática** de archivos/contenido sensible y patrones de puerta trasera (`pr-security`). No demuestra ausencia de puertas traseras.
 
 ## 2. Activos a proteger
 

@@ -23,8 +23,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Scan sensitive files and content
+      - name: Mini auditoria de archivos y secretos
         run: bash scripts/check-sensitive.sh
 
-      - name: Scan backdoors and dangerous APIs
+      - name: Mini auditoria de APIs peligrosas y puertas traseras
         run: bash scripts/check-backdoors.sh

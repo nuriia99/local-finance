@@ -11,7 +11,7 @@
 - PDFs: se procesan en el momento y no se almacenan.
 - Código agnóstico de banco: instituciones y plantillas son datos del usuario.
 - Sin datos reales, PDFs, claves ni nombres de bancos en el repo; fixtures sintéticos.
-- Cada PR pasa `pr-security` (archivos/secretos y puertas traseras); la protección de `main` exige el check.
+- Cada PR pasa la mini auditoría `pr-security` (archivos/secretos y patrones de puerta trasera); la protección de `main` exige el check.
 - Cada decisión discutible deja ADR en `docs/` cuando se implemente.
 
 ## F0 — Base local y repositorio público

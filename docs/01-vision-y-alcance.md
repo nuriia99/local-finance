@@ -35,7 +35,7 @@ El repositorio es público y contiene solo código, documentación y fixtures si
 | HTTPS | Certificado local de confianza; sin HTTP expuesto |
 | Tests | Solo unitarios y architecture tests; xUnit + FluentAssertions 7.x; **sin tests de integración** |
 | Repo | GitHub **público**; sin datos, PDFs, claves ni nombres de bancos; licencia MIT |
-| Seguridad PR | Workflow obligatorio que analiza cada PR en busca de archivos/contenido sensible y puertas traseras |
+| Seguridad PR | Workflow obligatorio con mini auditoría de archivos/contenido sensible y patrones de puerta trasera |
 | Docker / nube | Fuera; ejecución local |
 
 ## 3. Alcance del MVP
@@ -106,7 +106,7 @@ Ejemplo 40/60: si tu porcentaje vigente es 40 %, un gasto nuevo de 350 € te im
 - La app arranca solo cuando el usuario ejecuta `start.cmd` y escucha únicamente en loopback con HTTPS local.
 - El uso de disco se mantiene por debajo de 5 GB.
 - El repositorio público no contiene datos, PDFs, claves, certificados ni nombres de bancos.
-- Cada PR pasa el workflow de análisis de contenido sensible y puertas traseras.
+- Cada PR pasa la mini auditoría de seguridad (`pr-security`) de datos sensibles y patrones de puerta trasera.
 - Todos los tests son unitarios o de arquitectura; build con warnings como errores y formato limpio.
 
 ## 8. Preguntas abiertas que afectan al alcance

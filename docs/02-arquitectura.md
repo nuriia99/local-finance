@@ -46,6 +46,8 @@ El usuario puede crear **tantos perfiles y ledgers como quiera** y abrir cualqui
 
 El usuario ve perfiles/ledgers; la base de datos separa por `Ledger`. Así una conjunta no se duplica en los dos perfiles y el demo no se mezcla con datos reales. Cada fila financiera lleva `LedgerId`; los repositorios reciben siempre un alcance de ledgers.
 
+> Explicación didáctica con ejemplo de publicador y worker en `06-stdin-stdout-worker.md`.
+
 ## 4. Comunicación entre la app y el worker PDF
 
 La app y el worker hablan por **stdin/stdout**; no hay HTTP, ni socket de red, ni base de datos compartida, ni archivo de resultado persistente.
@@ -245,13 +247,17 @@ Aplica la estructura obligatoria de AGENTS:
   LocalFinance.Tools.PdfWorker/              # worker aislado aprobado
 /scripts
   check-sensitive.sh                         # archivos y secretos
-  check-backdoors.sh                         # puertas traseras y APIs peligrosas
+  check-backdoors.sh                         # mini auditoría de APIs peligrosas
 /.github/workflows
   pr-security.yml
+/.github
+  pull_request_template.md                    # checklist de mini auditoría manual
 /docs
 ```
 
-## 11. Seguridad de PR
+## 11. Mini auditoría de seguridad en PR
+
+> Detalle, límites y checklist en `07-validaciones-seguridad.md`.
 
 - Workflow `pr-security` en cada `pull_request` contra `main`; también en push a `main` y manual.
 - Se ejecuta `scripts/check-sensitive.sh` sobre el árbol versionado completo.
