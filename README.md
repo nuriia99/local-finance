@@ -4,7 +4,7 @@
 
 Local Finance es una aplicación para Windows que organiza movimientos, cuentas, categorías, gastos recurrentes y dashboards. Los datos viven en una única base SQLite en el equipo; los movimientos se extraen de PDFs en el momento de subirlos y el PDF no se guarda.
 
-El repositorio es público y contiene solo código, documentación y fixtures sintéticos. El código es agnóstico de banco: las instituciones y las plantillas de extracción son datos del usuario, no código versionado.
+El repositorio es público y contiene solo código, documentación y fixtures sintéticos. El código es agnóstico de banco: el nombre de la institución es una etiqueta del usuario, no código versionado. La extracción de PDFs es automática y no usa plantillas.
 
 **Estado:** diseño inicial cerrado; implementación pendiente.
 
@@ -15,14 +15,17 @@ El repositorio es público y contiene solo código, documentación y fixtures si
 | Plataforma | Windows 10/11 x64 |
 | Arranque | Manual con `start.cmd`; sin servicio ni autoarranque |
 | Acceso | Sin login, sin MFA y sin sesiones de usuario |
-| Perfiles y ledgers | Ilimitados; se puede abrir cualquier conjunto de ledgers reales; borrar un perfil elimina sus datos |
+| Perfiles y ledgers | Inicialmente Mío y Demo; la arquitectura permite más; borrar un perfil elimina sus datos |
 | Categorías | Por ledger; categoría `Inversión` por defecto |
+| Recomendaciones | La app propone categorías con movimientos de ejemplo; el usuario decide |
 | Demo | Obligatorio, editable, reseteable y con PDFs de prueba; nunca se mezcla con reales |
 | Frontend | ASP.NET Core MVC + Razor + HTMX |
 | Inversiones | Fuera del MVP: aportar a inversión se registra como gasto con categoría `Inversión` |
 | Datos | Una sola base SQLite; separación lógica por `Ledger` |
 | Moneda | EUR |
-| Bancos | Agnóstico: el usuario define institución y plantilla; sin nombres de bancos en el repo |
+| Bancos | Agnóstico: el usuario solo define la institución; extracción automática sin plantillas ni nombres de bancos |
+| PDFs | Extracción automática solo con capa de texto; sin OCR en el MVP |
+| Actualización | Cadencia mensual fija; aviso «tienes que actualizar los datos» si hay instituciones pendientes |
 | PDFs | Se leen al subirlos y se descartan; no se guardan en BD ni en disco |
 | Backup | Base SQLite completa, cifrada; solo si cambia; 7 diarios / 4 semanales / 12 mensuales; restauración probada mensualmente |
 | Límite | 5 GB de datos de la app, incluyendo backups |
@@ -43,7 +46,7 @@ Una conjunta es un `Ledger` compartido por dos perfiles reales. Por defecto empi
 
 ## Qué es un `Ledger`
 
-Un `Ledger` es una partición de datos: el conjunto al que pertenecen cuentas, movimientos, categorías, reglas, plantillas y recurrentes.
+Un `Ledger` es una partición de datos: el conjunto al que pertenecen cuentas, movimientos, categorías, reglas y recurrentes.
 
 - **Personal:** pertenece a un perfil real; puede haber varios por perfil.
 - **Demo:** pertenece al perfil demo.
@@ -81,9 +84,15 @@ No es una obligación del lenguaje: es una decisión de aislamiento. El coste es
 
 En el MVP no hay seguimiento de cartera. Una aportación a inversión, por ejemplo 200 €/mes, se registra como **gasto normal** de 200 € con categoría `Inversión`. El seguimiento de inversiones personales queda para una fase futura.
 
+## Gastos recurrentes y recomendaciones
+
+Un gasto recurrente se detecta como candidato si se cumple **(mismo concepto + importe similar) o (concepto similar + mismo importe)**, con al menos 3 ocurrencias mensuales (25–35 días), mismo gasto/cuenta, importe similar ±10 % y excluyendo transferencias, aportaciones y devoluciones. El usuario confirma o descarta; nunca se crea automáticamente.
+
+La app también analiza conceptos e importes de los últimos movimientos para proponer categorías (por ejemplo `Compra comida` o `Bizum`) con movimientos de ejemplo. El usuario acepta, renombra o descarta; no se crea ni asigna nada sin confirmación.
+
 ## Última actualización de datos
 
-La UI muestra la fecha del último PDF importado correctamente y hace cuánto fue. También muestra el estado por institución (la etiqueta que haya puesto el usuario): última importación, instituciones al día e instituciones pendientes según su cadencia de actualización.
+La UI muestra la fecha del último PDF importado correctamente y hace cuánto fue. La cadencia es mensual fija: si alguna institución activa no tiene un import completado en el mes natural actual, aparece el aviso «Tienes que actualizar los datos» con la lista de pendientes. También se muestra el estado por institución y el detalle por cuenta.
 
 ## Arranque previsto
 

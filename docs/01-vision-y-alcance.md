@@ -1,6 +1,6 @@
 # 01 — Visión y alcance
 
-> Estado: borrador v0.3 · 2026-12-24
+> Estado: borrador v0.4 · 2026-12-24
 > Producto: **Local Finance**
 > Etiquetas: **[Cerrado]**, **[Propuesto]**, **[Abierto]**
 
@@ -20,7 +20,7 @@ El repositorio es público y contiene solo código, documentación y fixtures si
 | Sistema | Solo Windows 10/11 x64 |
 | Arranque | Manual mediante `start.cmd`; sin servicio, sin bandeja, sin autoarranque |
 | Acceso | **Sin login, sin Identity, sin MFA, sin sesiones de usuario** |
-| Perfiles | Se crean y se cambian libremente; **tantos perfiles como se quiera** |
+| Perfiles | Inicialmente **Mío** y **Demo**; la arquitectura permite crear más perfiles/ledgers si hiciera falta |
 | Ledgers | **Ledgers personales y conjuntos ilimitados**; se puede abrir cualquier conjunto de ledgers reales |
 | Reparto conjunta | **Editable por porcentaje**; el cambio solo aplica desde la fecha de vigencia (hoy o futura), nunca retroactivo; por defecto 50/50 |
 | Categorías | **Por ledger** (confirmado) |
@@ -30,10 +30,13 @@ El repositorio es público y contiene solo código, documentación y fixtures si
 | Persistencia | SQLite + EF Core; **una sola base de datos** para todos los perfiles |
 | Separación | Cada dato financiero queda asignado a un perfil o a una conjunta; el demo nunca se combina con reales |
 | Moneda | **EUR** únicamente; UI en español (es-ES) |
-| Bancos | **Agnóstico**: el usuario crea la institución y la plantilla de extracción; sin nombres ni lógica de banco en código, docs o fixtures |
+| Bancos | **Agnóstico**: el usuario solo pone el nombre de la institución; no hay plantillas ni lógica de banco en código, docs o fixtures |
+| Extracción PDF | **Automática y sin plantillas**: detecta la tabla y las columnas por cabeceras/formato; PDFs con capa de texto; OCR fuera del MVP |
 | PDFs | Se leen en el momento de la subida y se descartan; **no se guarda el PDF ni en la BD ni en disco de forma persistente** |
 | Backups | **Copia completa de la base SQLite**, cifrada, **solo si la BD cambió**, con retención 7 diarios / 4 semanales / 12 mensuales; prueba de restauración manual mensual; sin PDFs |
-| Última importación | La UI muestra la fecha del último import y el estado de actualización por institución |
+| Última importación | Cadencia **mensual fija**; la UI muestra fecha del último import, instituciones pendientes y un aviso mensual «tienes que actualizar los datos» |
+| Recurrencia | Candidato si **(mismo concepto + importe similar) o (concepto similar + mismo importe)**, con al menos 3 ocurrencias mensuales |
+| Recomendación de categorías | La app sugiere categorías y movimientos de ejemplo a partir de conceptos e importes recientes; el usuario confirma |
 | Capacidad | Máximo **5 GB** de datos de la app, incluyendo backups |
 | HTTPS | Certificado local de confianza; sin HTTP expuesto |
 | Tests | Solo unitarios y architecture tests; xUnit + FluentAssertions 7.x; **sin tests de integración** |
@@ -43,14 +46,15 @@ El repositorio es público y contiene solo código, documentación y fixtures si
 
 ## 3. Alcance del MVP
 
-- **Perfiles y ledgers:** crear tantos perfiles y ledgers personales como se quiera; ledgers conjuntos ilimitados; selector para abrir cualquier combinación de ledgers reales. El demo solo se abre solo.
+- **Perfiles y ledgers:** creación inicial de **Mío** y **Demo**; la arquitectura permite añadir más perfiles/ledgers personales y conjuntos; selector para abrir cualquier combinación de ledgers reales. El demo solo se abre solo.
 - **Bancos y cuentas:** el usuario define una institución con el nombre que quiera y crea cuentas personales o conjuntas; saldo inicial en EUR.
 - **Conjunta:** ledger compartido por dos miembros con reparto editable por porcentaje e histórico; por defecto 50/50; saldo visible aparte; gastos repartidos según el porcentaje vigente.
-- **Importación PDF:** subida, extracción genérica, plantilla de extracción definida por el usuario, staging, revisión, deduplicación y confirmación. El PDF no se conserva tras procesarlo.
-- **Estado de actualización:** fecha del último import global y por institución; lista de instituciones actualizadas y pendientes según su cadencia.
-- **Categorías y reglas:** categorías propias por ledger (confirmado), reglas de categorización, corrección manual y métrica de acierto de reglas. Se incluye una categoría por defecto `Inversión` para gastos de aportación a inversión.
+- **Importación PDF:** subida, extracción automática sin plantillas (detecta tabla y columnas), staging, revisión, deduplicación y confirmación. El PDF no se conserva tras procesarlo. Si el PDF no trae texto, se rechaza con error claro al estar OCR fuera del MVP.
+- **Estado de actualización:** fecha del último import global y por institución; estado mensual al día/pendiente; aviso «tienes que actualizar los datos» cuando alguna institución activa no tiene import completado en el mes actual.
+- **Categorías y reglas:** categorías propias por ledger, reglas de categorización, corrección manual y métrica de acierto de reglas. Se incluye una categoría por defecto `Inversión` para gastos de aportación a inversión.
+- **Recomendación de categorías:** análisis local de conceptos e importes de los últimos movimientos para proponer nombres de categoría y movimientos de ejemplo; nunca crea ni asigna categorías sin confirmación.
 - **Dashboard:** saldo personal, parte en conjunta, gastos recurrentes, gastos por categoría y total de gastos de todas las cuentas.
-- **Recurrentes:** planes manuales y detección de candidatos con confirmación; nunca alta automática. El gasto recurrente de una conjunta es el gasto real de la conjunta, repartido según el porcentaje vigente.
+- **Recurrentes:** planes manuales y detección de candidatos con criterios de concepto/importe, confirmación del usuario y nunca alta automática. El gasto recurrente de una conjunta es el gasto real de la conjunta, repartido según el porcentaje vigente.
 - **Transferencias:** internas y aportaciones a conjunta; planificación, registro manual o importado y conciliación.
 - **Inversiones:** fuera del MVP. Aportar 200 €/mes a inversión se registra como **gasto normal** de 200 € con categoría `Inversión`. El seguimiento de cartera y valor actual queda para una fase futura; cuando se haga, será solo personal.
 - **Demo:** datos mock completos, editable, con PDFs de prueba para ver el flujo y usarlo en el portfolio. Nunca se mezcla con perfiles reales.
@@ -95,8 +99,10 @@ Ejemplo 40/60: si tu porcentaje vigente es 40 %, un gasto nuevo de 350 € te im
 - Multidivisa y tipos de cambio.
 - Aplicación móvil, PWA, notificaciones y voz/chat.
 - Presupuestos, fiscalidad, deudas y planificación fiscal.
-- Categorización mediante modelo ML local; queda como posible mejora posterior. La métrica de acierto se mantiene para reglas.
-- Multiusuario real: los perfiles no son cuentas ni barreras de seguridad.
+- Categorización automática mediante modelo ML local; las recomendaciones de catálogo son heurísticas locales explicables.
+- OCR local en el MVP: se asume PDF con capa de texto; un PDF escaneado se rechaza con error claro. OCR queda como mejora futura si aparece un extracto escaneado.
+- Plantillas de extracción guardadas por el usuario: la extracción es automática sin plantillas.
+- Multiusuario real: los perfiles no son cuentas ni barreras de seguridad. Uso inicial: un único usuario de Windows con perfiles Mío y Demo.
 - Adaptadores de banco con nombres o formatos concretos en el código.
 - Seguimiento de inversiones, valoración de cartera y rentabilidad (fase futura; en el MVP la aportación es gasto con categoría `Inversión`).
 - Validación de que el PDF corresponde a la institución seleccionada leyendo logos/texto (mejora futura).
@@ -104,12 +110,14 @@ Ejemplo 40/60: si tu porcentaje vigente es 40 %, un gasto nuevo de 350 € te im
 
 ## 7. Criterios de éxito
 
-- Un PDF de prueba o del usuario se procesa en el momento, se extraen movimientos y el PDF se descarta.
-- Se pueden crear tantos perfiles y ledgers reales como se quiera y abrir cualquier combinación sin mezclar el demo.
+- Un PDF de prueba o del usuario se procesa en el momento, se extraen movimientos automáticamente sin plantilla y el PDF se descarta.
+- Se pueden abrir cualquier combinación de los ledgers reales sin mezclar el demo; inicialmente existen Mío y Demo.
 - El dashboard muestra por separado saldo personal, parte en conjunta y gastos totales; los gastos de conjunta se reparten según el porcentaje vigente sin duplicarse.
 - Las aportaciones a inversión se registran como gasto con categoría `Inversión`; no hay valoración de cartera en el MVP.
 - El porcentaje de conjunta se puede cambiar con vigencia hoy o futura sin alterar el histórico.
-- La UI muestra la fecha del último import y qué instituciones están actualizadas o pendientes.
+- La UI muestra la fecha del último import, qué instituciones están pendientes en el mes y un aviso mensual «tienes que actualizar los datos».
+- La app propone categorías (por ejemplo compra comida o pagos entre particulares) con movimientos de ejemplo y el usuario decide si las crea.
+- La detección de gastos recurrentes usa coincidencia de concepto/importe y nunca crea planes sin confirmación.
 - Existe un backup completo cifrado de la base con retención 7/4/12, que no crea copia si no hay cambios, y una restauración probada mensualmente.
 - El perfil demo se puede resetear para partir de cero.
 - La app arranca solo cuando el usuario ejecuta `start.cmd` y escucha únicamente en loopback con HTTPS local.
@@ -120,10 +128,7 @@ Ejemplo 40/60: si tu porcentaje vigente es 40 %, un gasto nuevo de 350 € te im
 
 ## 8. Preguntas abiertas que afectan al alcance
 
-- ¿Cada cuánto consideras que una institución está «pendiente»: 30 días por defecto, mensual, o configurable por institución?
-- ¿La plantilla de extracción se crea mapeando columnas en la UI, con reglas, o con ambas?
-- ¿Los PDFs de tus bancos traen capa de texto o son escaneados? Si son texto, OCR solo será fallback.
 - ¿Qué pasa si borras un perfil que pertenece a una conjunta: se bloquea hasta quitarlo, o se borra también la conjunta?
 - ¿Quieres un conjunto de categorías por defecto además de `Inversión`, o solo `Inversión` y el resto las creas tú?
 - ¿Qué debe incluir la exportación: JSON completo, CSV de movimientos, ambos?
-- ¿Los perfiles de pareja/madre comparten tu usuario de Windows o usan cuentas Windows distintas?
+- ¿Se confirma que todos los PDFs de extractos tendrán capa de texto seleccionable? Si alguno es escaneado, se rechazará sin OCR.
