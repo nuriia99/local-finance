@@ -1,7 +1,7 @@
 # 05 — Roadmap por fases
 
-> Estado: propuesta v0.2 · 2026-12-24
-> Sin fechas comprometidas. Cada fase termina con una porción usable y tests unitarios/arch en verde. No hay fase de login; el backup de aplicación se define en F1.
+> Estado: propuesta v0.3 · 2026-12-24
+> Sin fechas comprometidas. Cada fase termina con una porción usable y tests unitarios/arch en verde. No hay fase de login.
 
 ## 0. Reglas del roadmap
 
@@ -11,13 +11,16 @@
 - PDFs: se procesan en el momento y no se almacenan.
 - Código agnóstico de banco: instituciones y plantillas son datos del usuario.
 - Sin datos reales, PDFs, claves ni nombres de bancos en el repo; fixtures sintéticos.
+- Cada PR pasa `pr-security`; la protección de `main` exige el check.
 - Cada decisión discutible deja ADR en `docs/` cuando se implemente.
 
 ## F0 — Base local y repositorio público
 
 **Objetivo:** repo público limpio, app arrancable manualmente con HTTPS local y esqueleto de capas.
 
-- Repo GitHub público `nuriia99/local-finance`; `.gitignore` robusto y revisión de historial.
+- Repo GitHub público `nuriia99/local-finance` con licencia MIT.
+- `.gitignore` robusto y revisión de historial.
+- Workflow `pr-security` + `scripts/check-sensitive.sh`; check obligatorio en `main`.
 - Solución `LocalFinance.sln`, `Directory.Build.props`, `Directory.Packages.props`, `global.json`, `.editorconfig`, `.gitattributes`.
 - Proyectos de producción y tests según AGENTS; architecture tests de dependencias.
 - `global.json` con .NET 10; warnings como errores.
@@ -26,47 +29,49 @@
 - SQLite y migraciones iniciales; carpeta de datos configurable bajo `%LOCALAPPDATA%\LocalFinance`.
 - CI mínima: build + test + format.
 
-**Criterio de salida:** `start.cmd` abre la app con HTTPS local, crea la BD y muestra una página vacía; los tests unitarios y de arquitectura pasan; el repo no contiene datos ni PDFs.
+**Criterio de salida:** `start.cmd` abre la app con HTTPS local, crea la BD y muestra una página vacía; los tests pasan; el repo no contiene datos ni PDFs; `pr-security` está configurado.
 
-## F1 — Perfiles, cuentas, conjunta y backup
+## F1 — Perfiles, ledgers, cuentas, conjunta y backup
 
-**Objetivo:** gestionar perfiles y cuentas sin importar PDFs todavía.
+**Objetivo:** gestionar perfiles, ledgers y cuentas sin importar PDFs todavía.
 
-- `Profile` + `Ledger`: personal, demo y conjunta; perfil demo obligatorio y editable.
-- Selector de perfil y multiperfil de reales; demo solo y nunca mezclado.
+- `Profile` + `Ledger`: personal, demo y conjunta; **perfiles y ledgers ilimitados**.
+- Perfil demo obligatorio y editable; demo solo y nunca mezclado.
+- Selector multi-ledger: abrir cualquier conjunto de ledgers reales.
 - Cuentas personales y conjuntas; dos miembros al 50/50; saldo inicial en EUR.
-- Instituciones definidas por el usuario, sin nombres en código.
+- Instituciones definidas por el usuario, con cadencia de actualización.
 - Categorías y reglas básicas por ledger.
-- Movimientos manuales, transferencias internas y aportaciones a conjunta como transferencia.
+- Movimientos manuales, transferencias internas y aportaciones a conjunta como transferencia, no como gasto.
 - Dashboard mínimo: saldo personal, saldo de conjunta, parte 50 % y gastos sin duplicar.
-- Backup local de datos de aplicación sin PDFs; alcance exacto de movimientos pendiente.
+- Backup completo de SQLite cifrado, retención 7/4/12 y restauración documentada.
 
-**Criterio de salida:** se pueden crear dos perfiles reales y una conjunta, registrar una aportación y un gasto conjunto, y ver los totales correctos al 50/50. El demo no se mezcla.
+**Criterio de salida:** se pueden crear varios perfiles/ledgers y una conjunta, registrar una aportación y un gasto conjunto, ver totales al 50/50, y restaurar un backup completo.
 
-## F2 — Importación PDF agnóstica
+## F2 — Importación PDF agnóstica y estado de actualización
 
 **Objetivo:** importar un PDF de prueba sin que el código sepa de qué banco es.
 
-- Worker PDF separado con límites, sin BD/red y salida JSON genérica validada.
+- Worker PDF separado con comunicación stdin/stdout, límites, sin BD/red y salida JSON genérica validada.
 - Subida de PDF y procesamiento en el momento; sin persistencia del PDF.
 - Extracción genérica de texto/bloques/tablas y plantilla de extracción del usuario en SQLite.
 - UI mínima para crear institución, mapear campos y guardar plantilla.
 - Staging, revisión, corrección manual, deduplicación y confirmación atómica.
 - OCR local solo si el PDF no trae texto.
-- Tests unitarios con PDFs sintéticos genéricos; nunca fixtures de bancos reales.
+- Panel de **última actualización**: fecha global, última por institución, instituciones al día y pendientes según cadencia.
+- Tests unitarios con PDFs sintéticos genéricos.
 
-**Criterio de salida:** un PDF de prueba se procesa, se mapea con una plantilla, se revisa y aparece en la cuenta correcta sin guardar el PDF.
+**Criterio de salida:** un PDF de prueba se procesa, se mapea con una plantilla, se revisa y aparece en la cuenta correcta sin guardar el PDF; la UI muestra qué instituciones están actualizadas y cuáles no.
 
 ## F3 — Dashboard completo y recurrentes
 
 **Objetivo:** que el dashboard responda a las preguntas de gasto y recurrencia.
 
-- Dashboard por perfil y combinado de perfiles reales.
+- Dashboard por ledger y combinado de ledgers reales.
 - Gastos por categoría; gastos de conjunta repartidos 50/50 según miembros seleccionados.
 - Tarjeta de saldo de conjunta y parte de cada miembro.
-- Planes recurrentes manuales (gasto, ingreso, transferencia) y conciliación con movimientos.
+- Planes recurrentes manuales de gasto, ingreso y transferencia; conciliación con movimientos.
+- El gasto recurrente de una conjunta es el gasto real de la conjunta, no la aportación.
 - Detección de candidatos recurrentes con confirmación; nunca alta automática.
-- Aportaciones recurrentes visibles como compromiso/transferencia, fuera del gasto de consumo.
 - Métrica de acierto de reglas de categorización.
 
 **Criterio de salida:** se distinguen gastos personales, gastos de conjunta al 50 %, aportaciones y compromisos recurrentes sin doble conteo.
@@ -79,7 +84,7 @@
 - Actualización manual mensual o bajo demanda; sin APIs externas.
 - Plantillas de extracción más editables y reutilizables.
 - Ajustes de dashboard: patrimonio personal con cuentas + inversiones + parte de conjunta.
-- Si se confirma, incluir movimientos en backup o dejar solo datos no reimportables.
+- Prueba de restauración de backup documentada.
 
 **Criterio de salida:** dashboard de inversiones y plantillas funcionando con tests unitarios.
 
@@ -88,11 +93,10 @@
 **Objetivo:** dejarlo usable, exportable y presentable en repo público.
 
 - Exportación y borrado de datos/perfil según decisión.
-- Backup final: alcance, cifrado, frecuencia y retención acordados.
 - Hardening: CSP, antiforgery, cabeceras, validación de entrada, revisión de logs sin PII.
-- Límite de 5 GB: aviso y bloqueo controlado.
-- Revisión de README, licencia si se decide, capturas solo con demo.
-- Repaso de git para asegurar que no hay datos, claves, certificados, PDFs ni nombres de bancos.
+- Límite de 5 GB: aviso y bloqueo controlado, incluyendo backups.
+- Revisión de README, licencia MIT, capturas solo con demo.
+- Repaso de git y `pr-security` para asegurar que no hay datos, claves, certificados, PDFs ni nombres de bancos.
 - Backlog de mejoras fuera de MVP.
 
 **Criterio de salida:** build, tests unitarios y architecture tests en verde; `dotnet format --verify-no-changes`; app usable de principio a fin; repo revisado.
@@ -105,7 +109,6 @@
 - Presupuestos y alertas.
 - Más tipos de plantilla/extracción.
 - Reparto de conjunta distinto de 50/50.
-- Backups cifrados completos si se decide incluir movimientos.
 - Acceso remoto por VPN.
 - App móvil o PWA.
 - Importación de inversiones por CSV.
@@ -115,8 +118,8 @@
 | Fase | Pregunta |
 |---|---|
 | F0 | Frontend MVC + HTMX o Blazor; worker separado o in-process; CI |
-| F1 | Backup incluye movimientos; parte de conjunta suma al patrimonio; demo reset |
+| F1 | Cadencia de institución pendiente por defecto; demo reset |
 | F2 | Cómo se define la plantilla: reglas, mapeo de columnas o ambas; OCR local |
 | F3 | Criterios de recurrencia y qué se considera gasto recurrente |
 | F4 | Inversiones solo personales o también en conjunta; frecuencia de valoración |
-| F5 | Exportación/borrado; alcance, cifrado y retención del backup; licencia |
+| F5 | Exportación/borrado; frecuencia de prueba de restauración |

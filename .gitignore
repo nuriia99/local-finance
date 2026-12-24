@@ -66,6 +66,8 @@ appsettings.Local.json
 *.temp
 *.bak
 *.backup
+*.lfbak
+*.pre-restore
 
 # OS files
 Thumbs.db
