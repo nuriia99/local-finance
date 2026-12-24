@@ -111,7 +111,7 @@ Ejemplo 40/60: si tu porcentaje vigente es 40 %, un gasto nuevo de 350 € te im
 
 ## 8. Preguntas abiertas que afectan al alcance
 
-- ¿Te vale MVC + Razor + HTMX y worker PDF separado?
+- ¿Te vale MVC + Razor + HTMX (el worker PDF separado ya está aprobado)?
 - ¿Cada cuánto consideras que una institución está «pendiente»: 30 días por defecto, mensual, o configurable por institución?
 - ¿El cambio de porcentaje de conjunta debe aplicar solo a partir de hoy o permitir fecha futura?
 - ¿El perfil demo puede importar cualquier PDF de prueba o se restringe a una carpeta de fixtures?

@@ -2,7 +2,7 @@
 
 > Estado: propuesta v0.3 · 2026-12-24
 > Repo público: `nuriia99/local-finance`.
-> Pendiente de validar: frontend y worker PDF.
+> Pendiente de validar solo el frontend (MVC + Razor + HTMX o Blazor Server). El worker PDF separado por stdin/stdout está aprobado.
 
 ## 1. Referencias leídas
 
@@ -106,7 +106,7 @@ No es obligatorio por lenguaje ni por framework: se puede parsear un PDF en el m
 4. Se ejecuta sin red y sin permisos de escritura persistentes.
 5. El contrato JSON validado impide que el worker decida reglas de negocio.
 
-Coste: un proyecto adicional, más packaging, más complejidad de arranque y un contrato que mantener. Por eso se propone `LocalFinance.Tools.PdfWorker`, pero requiere aprobación explícita antes de crearlo.
+Coste: un proyecto adicional, más packaging, más complejidad de arranque y un contrato que mantener. El worker separado por stdin/stdout está aprobado y se ubicará en `LocalFinance.Tools.PdfWorker`.
 
 ## 5. Código agnóstico de banco
 
@@ -242,7 +242,7 @@ Aplica la estructura obligatoria de AGENTS:
   LocalFinance.Presentation.Tests/
   LocalFinance.Architecture.Tests/
 /tools
-  LocalFinance.Tools.PdfWorker/              # propuesto; requiere aprobación
+  LocalFinance.Tools.PdfWorker/              # worker aislado aprobado
 /scripts
   check-sensitive.sh                         # archivos y secretos
   check-backdoors.sh                         # puertas traseras y APIs peligrosas
@@ -281,7 +281,6 @@ Aplica la estructura obligatoria de AGENTS:
 ## 13. Puntos abiertos
 
 1. ¿MVC + Razor + HTMX o prefieres Blazor Server?
-2. ¿Worker PDF separado en `tools/` o parser in-process asumiendo el riesgo?
-3. ¿La cadencia de «pendiente» es 30 días por defecto, mensual o configurable por institución?
-4. ¿El perfil demo puede importar cualquier PDF de prueba o solo fixtures?
-5. ¿Cómo se define la primera plantilla genérica: por reglas, mapeo de columnas o ambas?
+2. ¿La cadencia de «pendiente» es 30 días por defecto, mensual o configurable por institución?
+3. ¿El perfil demo puede importar cualquier PDF de prueba o solo fixtures?
+4. ¿Cómo se define la primera plantilla genérica: por reglas, mapeo de columnas o ambas?
