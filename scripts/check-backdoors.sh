@@ -67,8 +67,8 @@ for file in "${files[@]}"; do
 done
 
 if [[ "$fail" -ne 0 ]]; then
-    echo "Analisis de puertas traseras fallido. Revisa los archivos marcados y justifica cualquier excepcion en un PR revisado."
+    echo "Mini auditoria de puertas traseras: revisar los archivos marcados y justificar cualquier excepcion en un PR revisado."
     exit 1
 fi
 
-echo "Analisis de puertas traseras correcto."
+echo "Mini auditoria de puertas traseras: no se detectan patrones de riesgo conocidos."

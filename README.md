@@ -25,7 +25,7 @@ El repositorio es público y contiene solo código, documentación y fixtures si
 | Límite | 5 GB de datos de la app, incluyendo backups |
 | HTTPS | Certificado local de confianza en loopback |
 | Tests | Unitarios y de arquitectura; sin tests de integración |
-| Seguridad PR | Workflow `pr-security` que analiza archivos/secretos y puertas traseras en cada PR |
+| Seguridad PR | Workflow `pr-security` con mini auditoría de archivos/secretos y puertas traseras en cada PR |
 | Licencia | MIT |
 
 ## Cuentas conjuntas con reparto editable
@@ -62,7 +62,7 @@ No es una obligación del lenguaje: es una decisión de aislamiento. El coste es
 - No hay adaptadores por banco ni nombres de entidades financieras en el código, los tests, los fixtures o la documentación.
 - Los tests usan PDFs sintéticos genéricos.
 - Las capturas y datos de ejemplo usan el perfil demo.
-- Cada PR ejecuta un análisis de archivos, contenido sensible y puertas traseras.
+- Cada PR ejecuta una mini auditoría de archivos, contenido sensible y patrones de puerta trasera; no sustituye la revisión humana.
 
 ## Backup
 
@@ -114,7 +114,7 @@ src/        1.Presentation · 2.Application · 3.Domain · 4.Infrastructure · 5
 tests/      tests unitarios y de arquitectura por capa
 tools/      worker PDF
 scripts/    check-sensitive.sh · check-backdoors.sh
-.github/    workflows/pr-security.yml
+.github/    workflows/pr-security.yml · pull_request_template.md
 docs/       visión, arquitectura, modelo de datos, seguridad y roadmap
 ```
 
@@ -125,6 +125,8 @@ docs/       visión, arquitectura, modelo de datos, seguridad y roadmap
 - [03 — Modelo de datos](docs/03-modelo-datos.md)
 - [04 — Seguridad y modelo de amenazas](docs/04-seguridad-y-modelo-amenazas.md)
 - [05 — Roadmap por fases](docs/05-roadmap-por-fases.md)
+- [06 — stdin/stdout: publicador y worker PDF](docs/06-stdin-stdout-worker.md)
+- [07 — Mini auditoría de seguridad en cada PR](docs/07-validaciones-seguridad.md)
 
 ## Sobre el proyecto
 

@@ -60,8 +60,8 @@ for file in "${files[@]}"; do
 done
 
 if [[ "$fail" -ne 0 ]]; then
-    echo "Analisis de contenido sensible fallido. Revisa los archivos marcados."
+    echo "Mini auditoria de datos sensibles: revisar los archivos marcados."
     exit 1
 fi
 
-echo "Analisis de contenido sensible correcto: ${#files[@]} archivos revisados."
+echo "Mini auditoria de datos sensibles correcta: ${#files[@]} archivos revisados."
