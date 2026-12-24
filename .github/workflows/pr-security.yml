@@ -25,3 +25,6 @@ jobs:
 
       - name: Scan sensitive files and content
         run: bash scripts/check-sensitive.sh
+
+      - name: Scan backdoors and dangerous APIs
+        run: bash scripts/check-backdoors.sh
