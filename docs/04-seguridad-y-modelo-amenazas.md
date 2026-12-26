@@ -1,7 +1,7 @@
 # 04 — Seguridad y modelo de amenazas
 
 > Estado: borrador v0.4 · 2026-12-24
-> Cambios: backup completo cifrado; repo público con MIT; análisis de PR; PDFs sin persistencia; extracción automática sin plantillas; sin OCR; usuario único con perfiles Mío y Demo.
+> Cambios: backup completo cifrado; repo público con MIT; análisis de PR; PDFs sin persistencia; extracción automática sin plantillas; sin OCR; usuario único con perfiles Personal y Demo.
 
 ## 1. Modelo de seguridad
 
@@ -38,7 +38,7 @@
 7. El usuario acepta que no hay autenticación y que los perfiles no protegen de otros usuarios de Windows.
 8. La frase de recuperación del backup se guarda fuera del equipo; si se pierde, el backup es irrecuperable.
 
-Uso inicial: un único usuario de Windows con dos perfiles, **Mío** y **Demo**. No hay login ni separación de seguridad entre perfiles: cualquiera con acceso a esa sesión de Windows puede verlos. Si en el futuro se usan cuentas Windows distintas o más usuarios, habría que reintroducir autenticación y revisar el modelo; no es el caso decidido.
+Uso inicial: un único usuario de Windows con dos perfiles, **Personal** y **Demo**. No hay login ni separación de seguridad entre perfiles: cualquiera con acceso a esa sesión de Windows puede verlos. Si en el futuro se usan cuentas Windows distintas o más usuarios, habría que reintroducir autenticación y revisar el modelo; no es el caso decidido.
 
 ## 4. Amenazas y mitigaciones
 

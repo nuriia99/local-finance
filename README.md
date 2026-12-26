@@ -6,7 +6,7 @@ Local Finance es una aplicación para Windows que organiza movimientos, cuentas,
 
 El repositorio es público y contiene solo código, documentación y fixtures sintéticos. El código es agnóstico de banco: el nombre de la institución es una etiqueta del usuario, no código versionado. La extracción de PDFs es automática y no usa plantillas.
 
-**Estado:** F0 implementado: esqueleto local, SQLite, HTTPS local y CI. Siguiente fase: F1. La PR está pendiente de aprobación humana.
+**Estado:** F0 implementado. **F1a** implementado en esta rama: perfiles Personal/Demo, ledgers, conjunta con porcentaje editable, cuentas, instituciones, categorías, movimientos manuales y dashboard. Pendiente F1b: backup completo.
 
 ## Decisiones clave
 
@@ -15,7 +15,7 @@ El repositorio es público y contiene solo código, documentación y fixtures si
 | Plataforma | Windows 10/11 x64 |
 | Arranque | Manual con `start.cmd`; sin servicio ni autoarranque |
 | Acceso | Sin login, sin MFA y sin sesiones de usuario |
-| Perfiles y ledgers | Inicialmente Mío y Demo; la arquitectura permite más; borrar un perfil elimina sus datos |
+| Perfiles y ledgers | Inicialmente Personal y Demo; la arquitectura permite más; borrar un perfil elimina sus datos |
 | Categorías | Por ledger; categoría `Inversión` por defecto |
 | Recomendaciones | La app propone categorías con movimientos de ejemplo; el usuario decide |
 | Demo | Obligatorio, editable, reseteable y con PDFs de prueba; nunca se mezcla con reales |

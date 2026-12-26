@@ -1,3 +1,6 @@
+using LocalFinance.Domain.Categories;
+using LocalFinance.Domain.Ledgers;
+using LocalFinance.Domain.Profiles;
 using LocalFinance.Infrastructure.Impl.Storage;
 
 using Microsoft.EntityFrameworkCore;
@@ -21,9 +24,33 @@ public sealed class DatabaseInitializer(
         await using var scope = scopeFactory.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<LocalFinanceDbContext>();
         await dbContext.Database.MigrateAsync(cancellationToken);
+        await SeedInitialProfilesAsync(dbContext, cancellationToken);
 
         logger.LogInformation("Local Finance database ready.");
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    private static async Task SeedInitialProfilesAsync(
+        LocalFinanceDbContext dbContext,
+        CancellationToken cancellationToken)
+    {
+        if (await dbContext.Profiles.AnyAsync(cancellationToken))
+        {
+            return;
+        }
+
+        var myProfile = Profile.CreateReal("Personal");
+        var myLedger = Ledger.CreatePersonal(myProfile.Id);
+        var demoProfile = Profile.CreateDemo();
+        var demoLedger = Ledger.CreateDemo(demoProfile.Id);
+
+        dbContext.Profiles.AddRange(myProfile, demoProfile);
+        dbContext.Ledgers.AddRange(myLedger, demoLedger);
+        dbContext.Categories.AddRange(
+            Category.CreateDefaultInvestment(myLedger.Id),
+            Category.CreateDefaultInvestment(demoLedger.Id));
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
 }

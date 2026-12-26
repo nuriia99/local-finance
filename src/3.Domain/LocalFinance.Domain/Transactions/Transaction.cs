@@ -1,0 +1,165 @@
+namespace LocalFinance.Domain.Transactions;
+
+public enum TransactionKind
+{
+    Normal,
+    Transfer
+}
+
+public enum TransferKind
+{
+    Internal,
+    JointContribution
+}
+
+public sealed class Transaction
+{
+    public const int MaxDescriptionLength = 200;
+
+    private Transaction()
+    {
+    }
+
+    private Transaction(
+        Guid id,
+        Guid ledgerId,
+        Guid accountId,
+        DateOnly date,
+        string description,
+        long amountCents,
+        Guid? categoryId,
+        TransactionKind kind,
+        Guid? transferGroupId,
+        TransferKind? transferKind,
+        DateTimeOffset createdAt)
+    {
+        Id = id;
+        LedgerId = ledgerId;
+        AccountId = accountId;
+        Date = date;
+        Description = description;
+        AmountCents = amountCents;
+        CategoryId = categoryId;
+        Kind = kind;
+        TransferGroupId = transferGroupId;
+        TransferKind = transferKind;
+        CreatedAt = createdAt;
+    }
+
+    public Guid Id { get; private set; }
+
+    public Guid LedgerId { get; private set; }
+
+    public Guid AccountId { get; private set; }
+
+    public DateOnly Date { get; private set; }
+
+    public string Description { get; private set; } = string.Empty;
+
+    public long AmountCents { get; private set; }
+
+    public Guid? CategoryId { get; private set; }
+
+    public TransactionKind Kind { get; private set; }
+
+    public Guid? TransferGroupId { get; private set; }
+
+    public TransferKind? TransferKind { get; private set; }
+
+    public DateTimeOffset CreatedAt { get; private set; }
+
+    public static Transaction CreateExpense(
+        Guid ledgerId,
+        Guid accountId,
+        DateOnly date,
+        string description,
+        long amountCents,
+        Guid? categoryId)
+    {
+        if (amountCents <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(amountCents), "El importe debe ser positivo.");
+        }
+
+        return CreateNormal(ledgerId, accountId, date, description, -amountCents, categoryId);
+    }
+
+    public static Transaction CreateIncome(
+        Guid ledgerId,
+        Guid accountId,
+        DateOnly date,
+        string description,
+        long amountCents,
+        Guid? categoryId = null)
+    {
+        if (amountCents <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(amountCents), "El importe debe ser positivo.");
+        }
+
+        return CreateNormal(ledgerId, accountId, date, description, amountCents, categoryId);
+    }
+
+    public static Transaction CreateTransferLeg(
+        Guid ledgerId,
+        Guid accountId,
+        DateOnly date,
+        string description,
+        long signedAmountCents,
+        Guid transferGroupId,
+        TransferKind transferKind)
+    {
+        if (signedAmountCents == 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(signedAmountCents), "El importe no puede ser cero.");
+        }
+
+        return new Transaction(
+            Guid.NewGuid(),
+            ledgerId,
+            accountId,
+            date,
+            NormalizeDescription(description),
+            signedAmountCents,
+            null,
+            TransactionKind.Transfer,
+            transferGroupId,
+            transferKind,
+            DateTimeOffset.UtcNow);
+    }
+
+    private static Transaction CreateNormal(
+        Guid ledgerId,
+        Guid accountId,
+        DateOnly date,
+        string description,
+        long signedAmountCents,
+        Guid? categoryId)
+    {
+        return new Transaction(
+            Guid.NewGuid(),
+            ledgerId,
+            accountId,
+            date,
+            NormalizeDescription(description),
+            signedAmountCents,
+            categoryId,
+            TransactionKind.Normal,
+            null,
+            null,
+            DateTimeOffset.UtcNow);
+    }
+
+    private static string NormalizeDescription(string description)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(description);
+        var trimmed = description.Trim();
+
+        if (trimmed.Length > MaxDescriptionLength)
+        {
+            throw new ArgumentException($"La descripcion no puede superar {MaxDescriptionLength} caracteres.", nameof(description));
+        }
+
+        return trimmed;
+    }
+}

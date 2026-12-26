@@ -1,0 +1,118 @@
+@model LedgersViewModel
+@{
+    ViewData["Title"] = "Ledgers";
+}
+
+<section>
+    <h2>Ledgers</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Nombre</th>
+                <th>Tipo</th>
+                <th>Propietario</th>
+                <th>Reparto</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var row in Model.Ledgers)
+            {
+                <tr>
+                    <td>@row.Ledger.Name</td>
+                    <td>@row.Ledger.Kind</td>
+                    <td>@(row.Ledger.OwnerProfileName ?? "-")</td>
+                    <td>
+                        @if (row.Ledger.Kind == LedgerKind.Joint)
+                        {
+                            @foreach (var share in row.Shares)
+                            {
+                                <div>@share.ProfileName: @($"{share.ShareBasisPoints / 100m:N0} %") desde @share.ValidFrom</div>
+                            }
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>
+
+<section>
+    <h3>Crear conjunta</h3>
+    <form method="post" asp-controller="Ledgers" asp-action="CreateJoint" class="stack">
+        <label>
+            Nombre
+            <input name="Name" required maxlength="80" />
+        </label>
+        <label>
+            Miembro 1
+            <select name="Member1Id" required>
+                @foreach (var profile in Model.RealProfiles)
+                {
+                    <option value="@profile.Id">@profile.Name</option>
+                }
+            </select>
+        </label>
+        <label>
+            % miembro 1
+            <input name="Share1Percent" type="number" min="1" max="99" value="50" required />
+        </label>
+        <label>
+            Miembro 2
+            <select name="Member2Id" required>
+                @foreach (var profile in Model.RealProfiles)
+                {
+                    <option value="@profile.Id">@profile.Name</option>
+                }
+            </select>
+        </label>
+        <label>
+            % miembro 2
+            <input name="Share2Percent" type="number" min="1" max="99" value="50" required />
+        </label>
+        <button type="submit">Crear conjunta</button>
+    </form>
+</section>
+
+<section>
+    <h3>Cambiar porcentajes de una conjunta</h3>
+    @foreach (var row in Model.Ledgers.Where(row => row.Ledger.Kind == LedgerKind.Joint))
+    {
+        <div class="card">
+            <h4>@row.Ledger.Name</h4>
+            <form method="post" asp-controller="Ledgers" asp-action="ChangeShares" class="stack">
+                <input type="hidden" name="LedgerId" value="@row.Ledger.Id" />
+                <label>
+                    Miembro 1
+                    <select name="Member1Id" required>
+                        @foreach (var profile in Model.RealProfiles)
+                        {
+                            <option value="@profile.Id">@profile.Name</option>
+                        }
+                    </select>
+                </label>
+                <label>
+                    % miembro 1
+                    <input name="Share1Percent" type="number" min="1" max="99" value="50" required />
+                </label>
+                <label>
+                    Miembro 2
+                    <select name="Member2Id" required>
+                        @foreach (var profile in Model.RealProfiles)
+                        {
+                            <option value="@profile.Id">@profile.Name</option>
+                        }
+                    </select>
+                </label>
+                <label>
+                    % miembro 2
+                    <input name="Share2Percent" type="number" min="1" max="99" value="50" required />
+                </label>
+                <label>
+                    Vigente desde
+                    <input name="EffectiveDate" type="date" value="@DateOnly.FromDateTime(DateTime.Today)" required />
+                </label>
+                <button type="submit">Cambiar porcentajes</button>
+            </form>
+        </div>
+    }
+</section>

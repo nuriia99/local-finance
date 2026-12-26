@@ -1,4 +1,6 @@
+using LocalFinance.Domain.RepositoryContracts;
 using LocalFinance.Infrastructure.Impl.Persistence;
+using LocalFinance.Infrastructure.Impl.Repositories;
 using LocalFinance.Infrastructure.Impl.Storage;
 
 using Microsoft.Data.Sqlite;
@@ -26,6 +28,13 @@ public static class DependencyInjection
         });
 
         services.AddDbContext<LocalFinanceDbContext>(options => options.UseSqlite(connectionString));
+        services.AddScoped<IProfileRepository, ProfileRepository>();
+        services.AddScoped<ILedgerRepository, LedgerRepository>();
+        services.AddScoped<IAccountRepository, AccountRepository>();
+        services.AddScoped<IInstitutionRepository, InstitutionRepository>();
+        services.AddScoped<ICategoryRepository, CategoryRepository>();
+        services.AddScoped<ITransactionRepository, TransactionRepository>();
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddHostedService<DatabaseInitializer>();
 
         return services;

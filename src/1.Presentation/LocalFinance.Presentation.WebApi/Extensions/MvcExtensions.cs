@@ -1,10 +1,13 @@
+using Microsoft.AspNetCore.Mvc;
+
 namespace LocalFinance.Presentation.WebApi.Extensions;
 
 internal static class MvcExtensions
 {
     public static IServiceCollection AddLocalFinanceMvc(this IServiceCollection services)
     {
-        services.AddControllersWithViews();
+        services.AddControllersWithViews(options =>
+            options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
         return services;
     }
 
@@ -14,7 +17,7 @@ internal static class MvcExtensions
         app.UseRouting();
         app.MapControllerRoute(
             name: "default",
-            pattern: "{controller=Home}/{action=Index}/{id?}");
+            pattern: "{controller=Dashboard}/{action=Index}/{id?}");
         return app;
     }
 }

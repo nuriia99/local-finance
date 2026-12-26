@@ -1,0 +1,89 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<section>
+    <h2>Dashboard</h2>
+    <form method="get" asp-controller="Dashboard" asp-action="Index">
+        <p>Perfiles abiertos:</p>
+        <div>
+            @foreach (var profile in Model.Profiles)
+            {
+                var isChecked = Model.SelectedProfileIds.Contains(profile.Id);
+                <label style="display:inline-flex;flex-direction:row;gap:.35rem;margin-right:1rem;">
+                    <input type="checkbox" name="profileIds" value="@profile.Id" checked="@isChecked" />
+                    @profile.Name @(profile.Kind == ProfileKind.Demo ? "(demo)" : string.Empty)
+                </label>
+            }
+        </div>
+        <button type="submit">Abrir</button>
+    </form>
+</section>
+
+@if (Model.Error is not null)
+{
+    <p class="error">@Model.Error</p>
+}
+
+@if (Model.Dashboard is not null)
+{
+    <section>
+        <h3>Resumen</h3>
+        <div class="metrics">
+            <div class="metric">
+                <span>Saldo personal</span>
+                <strong>@($"{Model.Dashboard.PersonalBalanceCents / 100m:N2} €")</strong>
+            </div>
+            <div class="metric">
+                <span>Parte en conjunta</span>
+                <strong>@($"{Model.Dashboard.JointShareCents / 100m:N2} €")</strong>
+            </div>
+            <div class="metric">
+                <span>Patrimonio</span>
+                <strong>@($"{Model.Dashboard.NetWorthCents / 100m:N2} €")</strong>
+            </div>
+            <div class="metric">
+                <span>Gastos del mes</span>
+                <strong>@($"{Model.Dashboard.CurrentMonthExpensesCents / 100m:N2} €")</strong>
+            </div>
+        </div>
+    </section>
+
+    @if (Model.Dashboard.Joints.Count > 0)
+    {
+        <section>
+            <h3>Conjuntas</h3>
+            @foreach (var joint in Model.Dashboard.Joints)
+            {
+                <div class="card">
+                    <h4>@joint.Name</h4>
+                    <p>Saldo total: <strong>@($"{joint.TotalBalanceCents / 100m:N2} €")</strong></p>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Miembro</th>
+                                <th>Porcentaje</th>
+                                <th>Parte del saldo</th>
+                                <th>Gastos del mes imputados</th>
+                                <th>Abierto</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var member in joint.Members)
+                            {
+                                <tr>
+                                    <td>@member.Name</td>
+                                    <td>@($"{member.ShareBasisPoints / 100m:N0} %")</td>
+                                    <td>@($"{member.ShareBalanceCents / 100m:N2} €")</td>
+                                    <td>@($"{member.CurrentMonthExpenseShareCents / 100m:N2} €")</td>
+                                    <td>@(member.IsSelected ? "Sí" : "No")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    }
+}

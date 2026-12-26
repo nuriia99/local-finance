@@ -20,7 +20,7 @@ El repositorio es público y contiene solo código, documentación y fixtures si
 | Sistema | Solo Windows 10/11 x64 |
 | Arranque | Manual mediante `start.cmd`; sin servicio, sin bandeja, sin autoarranque |
 | Acceso | **Sin login, sin Identity, sin MFA, sin sesiones de usuario** |
-| Perfiles | Inicialmente **Mío** y **Demo**; la arquitectura permite crear más perfiles/ledgers si hiciera falta |
+| Perfiles | Inicialmente **Personal** y **Demo**; la arquitectura permite crear más perfiles/ledgers si hiciera falta |
 | Ledgers | **Ledgers personales y conjuntos ilimitados**; se puede abrir cualquier conjunto de ledgers reales |
 | Reparto conjunta | **Editable por porcentaje**; el cambio solo aplica desde la fecha de vigencia (hoy o futura), nunca retroactivo; por defecto 50/50 |
 | Categorías | **Por ledger** (confirmado) |
@@ -46,7 +46,7 @@ El repositorio es público y contiene solo código, documentación y fixtures si
 
 ## 3. Alcance del MVP
 
-- **Perfiles y ledgers:** creación inicial de **Mío** y **Demo**; la arquitectura permite añadir más perfiles/ledgers personales y conjuntos; selector para abrir cualquier combinación de ledgers reales. El demo solo se abre solo.
+- **Perfiles y ledgers:** creación inicial de **Personal** y **Demo**; la arquitectura permite añadir más perfiles/ledgers personales y conjuntos; selector para abrir cualquier combinación de ledgers reales. El demo solo se abre solo.
 - **Bancos y cuentas:** el usuario define una institución con el nombre que quiera y crea cuentas personales o conjuntas; saldo inicial en EUR.
 - **Conjunta:** ledger compartido por dos miembros con reparto editable por porcentaje e histórico; por defecto 50/50; saldo visible aparte; gastos repartidos según el porcentaje vigente.
 - **Importación PDF:** subida, extracción automática sin plantillas (detecta tabla y columnas), staging, revisión, deduplicación y confirmación. El PDF no se conserva tras procesarlo. Si el PDF no trae texto, se rechaza con error claro al estar OCR fuera del MVP.
@@ -102,7 +102,7 @@ Ejemplo 40/60: si tu porcentaje vigente es 40 %, un gasto nuevo de 350 € te im
 - Categorización automática mediante modelo ML local; las recomendaciones de catálogo son heurísticas locales explicables.
 - OCR local en el MVP: se asume PDF con capa de texto; un PDF escaneado se rechaza con error claro. OCR queda como mejora futura si aparece un extracto escaneado.
 - Plantillas de extracción guardadas por el usuario: la extracción es automática sin plantillas.
-- Multiusuario real: los perfiles no son cuentas ni barreras de seguridad. Uso inicial: un único usuario de Windows con perfiles Mío y Demo.
+- Multiusuario real: los perfiles no son cuentas ni barreras de seguridad. Uso inicial: un único usuario de Windows con perfiles Personal y Demo.
 - Adaptadores de banco con nombres o formatos concretos en el código.
 - Seguimiento de inversiones, valoración de cartera y rentabilidad (fase futura; en el MVP la aportación es gasto con categoría `Inversión`).
 - Validación de que el PDF corresponde a la institución seleccionada leyendo logos/texto (mejora futura).
@@ -111,7 +111,7 @@ Ejemplo 40/60: si tu porcentaje vigente es 40 %, un gasto nuevo de 350 € te im
 ## 7. Criterios de éxito
 
 - Un PDF de prueba o del usuario se procesa en el momento, se extraen movimientos automáticamente sin plantilla y el PDF se descarta.
-- Se pueden abrir cualquier combinación de los ledgers reales sin mezclar el demo; inicialmente existen Mío y Demo.
+- Se pueden abrir cualquier combinación de los ledgers reales sin mezclar el demo; inicialmente existen Personal y Demo.
 - El dashboard muestra por separado saldo personal, parte en conjunta y gastos totales; los gastos de conjunta se reparten según el porcentaje vigente sin duplicarse.
 - Las aportaciones a inversión se registran como gasto con categoría `Inversión`; no hay valoración de cartera en el MVP.
 - El porcentaje de conjunta se puede cambiar con vigencia hoy o futura sin alterar el histórico.

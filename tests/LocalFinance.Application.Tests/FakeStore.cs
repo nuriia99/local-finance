@@ -1,0 +1,173 @@
+using LocalFinance.Domain.Accounts;
+using LocalFinance.Domain.Categories;
+using LocalFinance.Domain.Institutions;
+using LocalFinance.Domain.Ledgers;
+using LocalFinance.Domain.Profiles;
+using LocalFinance.Domain.RepositoryContracts;
+using LocalFinance.Domain.Transactions;
+
+namespace LocalFinance.Application.Tests;
+
+internal sealed class FakeStore :
+    IProfileRepository,
+    ILedgerRepository,
+    IAccountRepository,
+    IInstitutionRepository,
+    ICategoryRepository,
+    ITransactionRepository,
+    IUnitOfWork
+{
+    public List<Profile> Profiles { get; } = [];
+
+    public List<Ledger> Ledgers { get; } = [];
+
+    public List<JointMember> Members { get; } = [];
+
+    public List<JointShare> Shares { get; } = [];
+
+    public List<Institution> Institutions { get; } = [];
+
+    public List<Account> Accounts { get; } = [];
+
+    public List<Category> Categories { get; } = [];
+
+    public List<Transaction> Transactions { get; } = [];
+
+    public int SaveCount { get; private set; }
+
+    Task<IReadOnlyList<Profile>> IProfileRepository.ListAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Profile>>(Profiles.ToArray());
+
+    Task<Profile?> IProfileRepository.GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
+        Task.FromResult(Profiles.FirstOrDefault(profile => profile.Id == id));
+
+    Task<bool> IProfileRepository.ExistsByNameAsync(string name, CancellationToken cancellationToken) =>
+        Task.FromResult(Profiles.Any(profile => string.Equals(profile.Name, name.Trim(), StringComparison.OrdinalIgnoreCase)));
+
+    Task IProfileRepository.AddAsync(Profile profile, CancellationToken cancellationToken)
+    {
+        Profiles.Add(profile);
+        return Task.CompletedTask;
+    }
+
+    void IProfileRepository.Remove(Profile profile)
+    {
+        Profiles.Remove(profile);
+        foreach (var ledger in Ledgers.Where(ledger => ledger.OwnerProfileId == profile.Id).ToArray())
+        {
+            RemoveLedger(ledger);
+        }
+
+        Members.RemoveAll(member => member.ProfileId == profile.Id);
+        Shares.RemoveAll(share => share.ProfileId == profile.Id);
+    }
+
+    Task<IReadOnlyList<Ledger>> ILedgerRepository.ListAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Ledger>>(Ledgers.ToArray());
+
+    Task<Ledger?> ILedgerRepository.GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
+        Task.FromResult(Ledgers.FirstOrDefault(ledger => ledger.Id == id));
+
+    Task<IReadOnlyList<Ledger>> ILedgerRepository.ListByOwnerProfileAsync(Guid profileId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Ledger>>(Ledgers.Where(ledger => ledger.OwnerProfileId == profileId).ToArray());
+
+    Task<IReadOnlyList<JointMember>> ILedgerRepository.ListJointMembersAsync(Guid ledgerId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<JointMember>>(Members.Where(member => member.LedgerId == ledgerId).ToArray());
+
+    Task<bool> ILedgerRepository.IsJointMemberAsync(Guid ledgerId, Guid profileId, CancellationToken cancellationToken) =>
+        Task.FromResult(Members.Any(member => member.LedgerId == ledgerId && member.ProfileId == profileId));
+
+    Task<bool> ILedgerRepository.HasAnyJointMembershipAsync(Guid profileId, CancellationToken cancellationToken) =>
+        Task.FromResult(Members.Any(member => member.ProfileId == profileId));
+
+    Task<IReadOnlyList<JointShare>> ILedgerRepository.ListJointSharesAsync(Guid ledgerId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<JointShare>>(Shares.Where(share => share.LedgerId == ledgerId).ToArray());
+
+    Task ILedgerRepository.AddAsync(Ledger ledger, CancellationToken cancellationToken)
+    {
+        Ledgers.Add(ledger);
+        return Task.CompletedTask;
+    }
+
+    Task ILedgerRepository.AddJointMembersAsync(IReadOnlyCollection<JointMember> members, CancellationToken cancellationToken)
+    {
+        Members.AddRange(members);
+        return Task.CompletedTask;
+    }
+
+    Task ILedgerRepository.AddJointSharesAsync(IReadOnlyCollection<JointShare> shares, CancellationToken cancellationToken)
+    {
+        Shares.AddRange(shares);
+        return Task.CompletedTask;
+    }
+
+    void ILedgerRepository.Remove(Ledger ledger) => RemoveLedger(ledger);
+
+    Task<IReadOnlyList<Account>> IAccountRepository.ListAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Account>>(Accounts.ToArray());
+
+    Task<Account?> IAccountRepository.GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
+        Task.FromResult(Accounts.FirstOrDefault(account => account.Id == id));
+
+    Task IAccountRepository.AddAsync(Account account, CancellationToken cancellationToken)
+    {
+        Accounts.Add(account);
+        return Task.CompletedTask;
+    }
+
+    Task<IReadOnlyList<Institution>> IInstitutionRepository.ListAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Institution>>(Institutions.ToArray());
+
+    Task<Institution?> IInstitutionRepository.GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
+        Task.FromResult(Institutions.FirstOrDefault(institution => institution.Id == id));
+
+    Task IInstitutionRepository.AddAsync(Institution institution, CancellationToken cancellationToken)
+    {
+        Institutions.Add(institution);
+        return Task.CompletedTask;
+    }
+
+    Task<IReadOnlyList<Category>> ICategoryRepository.ListAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Category>>(Categories.ToArray());
+
+    Task<Category?> ICategoryRepository.GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
+        Task.FromResult(Categories.FirstOrDefault(category => category.Id == id));
+
+    Task ICategoryRepository.AddAsync(Category category, CancellationToken cancellationToken)
+    {
+        Categories.Add(category);
+        return Task.CompletedTask;
+    }
+
+    Task<IReadOnlyList<Transaction>> ITransactionRepository.ListAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Transaction>>(Transactions.ToArray());
+
+    Task ITransactionRepository.AddAsync(Transaction transaction, CancellationToken cancellationToken)
+    {
+        Transactions.Add(transaction);
+        return Task.CompletedTask;
+    }
+
+    Task ITransactionRepository.AddRangeAsync(IReadOnlyCollection<Transaction> transactions, CancellationToken cancellationToken)
+    {
+        Transactions.AddRange(transactions);
+        return Task.CompletedTask;
+    }
+
+    Task IUnitOfWork.SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        SaveCount++;
+        return Task.CompletedTask;
+    }
+
+    private void RemoveLedger(Ledger ledger)
+    {
+        Ledgers.Remove(ledger);
+        Accounts.RemoveAll(account => account.LedgerId == ledger.Id);
+        Institutions.RemoveAll(institution => institution.LedgerId == ledger.Id);
+        Categories.RemoveAll(category => category.LedgerId == ledger.Id);
+        Transactions.RemoveAll(transaction => transaction.LedgerId == ledger.Id);
+        Members.RemoveAll(member => member.LedgerId == ledger.Id);
+        Shares.RemoveAll(share => share.LedgerId == ledger.Id);
+    }
+}

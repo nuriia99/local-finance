@@ -1,0 +1,90 @@
+@model AccountsViewModel
+@{
+    ViewData["Title"] = "Cuentas";
+}
+
+<section>
+    <h2>Cuentas</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Ledger</th>
+                <th>Institucion</th>
+                <th>Nombre</th>
+                <th>Tipo</th>
+                <th>Saldo inicial</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var row in Model.Accounts)
+            {
+                <tr>
+                    <td>@row.LedgerName</td>
+                    <td>@(row.InstitutionName ?? "-")</td>
+                    <td>@row.Account.Name</td>
+                    <td>@row.Account.Type</td>
+                    <td>@($"{row.Account.OpeningBalanceCents / 100m:N2} €")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>
+
+<section>
+    <h3>Crear institucion</h3>
+    <p>La institucion es solo una etiqueta tuya; no hay lista de bancos en el codigo.</p>
+    <form method="post" asp-controller="Accounts" asp-action="CreateInstitution" class="stack">
+        <label>
+            Ledger
+            <select name="LedgerId" required>
+                @foreach (var ledger in Model.Ledgers)
+                {
+                    <option value="@ledger.Id">@ledger.Name (@ledger.Kind)</option>
+                }
+            </select>
+        </label>
+        <label>
+            Nombre
+            <input name="Name" required maxlength="100" />
+        </label>
+        <button type="submit">Crear institucion</button>
+    </form>
+</section>
+
+<section>
+    <h3>Crear cuenta</h3>
+    <form method="post" asp-controller="Accounts" asp-action="Create" class="stack">
+        <label>
+            Ledger
+            <select name="LedgerId" required>
+                @foreach (var ledger in Model.Ledgers)
+                {
+                    <option value="@ledger.Id">@ledger.Name (@ledger.Kind)</option>
+                }
+            </select>
+        </label>
+        <label>
+            Institucion (opcional)
+            <select name="InstitutionId">
+                <option value="">Sin institucion</option>
+                @foreach (var institution in Model.Institutions)
+                {
+                    <option value="@institution.Id">@institution.Name</option>
+                }
+            </select>
+        </label>
+        <label>
+            Nombre
+            <input name="Name" required maxlength="100" />
+        </label>
+        <label>
+            Tipo
+            <select name="Type" asp-items="Html.GetEnumSelectList<AccountType>()"></select>
+        </label>
+        <label>
+            Saldo inicial (EUR)
+            <input name="OpeningBalance" type="number" step="0.01" value="0" required />
+        </label>
+        <button type="submit">Crear cuenta</button>
+    </form>
+</section>
