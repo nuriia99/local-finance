@@ -245,8 +245,8 @@ Aplica la estructura obligatoria de AGENTS:
   5.XCutting/
     LocalFinance.XCutting/
 /tests
-  LocalFinance.Domain.Tests/
-  LocalFinance.Application.Tests/
+  LocalFinance.Domain.Tests/               # se crea cuando haya código de dominio
+  LocalFinance.Application.Tests/          # se crea cuando haya casos de uso
   LocalFinance.Infrastructure.Tests/
   LocalFinance.XCutting.Tests/
   LocalFinance.Presentation.Tests/
@@ -256,10 +256,13 @@ Aplica la estructura obligatoria de AGENTS:
 /scripts
   check-sensitive.sh                         # archivos y secretos
   check-backdoors.sh                         # mini auditoría de APIs peligrosas
+  setup-local-https.ps1                      # certificado local de confianza
 /.github/workflows
+  ci.yml
   pr-security.yml
 /.github
   pull_request_template.md                    # checklist de mini auditoría manual
+  security-allowlist.txt                      # excepciones estrechas y revisadas
 /docs
 ```
 

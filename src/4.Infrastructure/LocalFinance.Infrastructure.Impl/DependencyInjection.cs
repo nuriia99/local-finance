@@ -1,0 +1,33 @@
+using LocalFinance.Infrastructure.Impl.Persistence;
+using LocalFinance.Infrastructure.Impl.Storage;
+
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace LocalFinance.Infrastructure.Impl;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    {
+        var localApplicationData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var dataDirectory = LocalStoragePathResolver.ResolveDataDirectory(
+            configuration["LocalFinance:DataDirectory"],
+            localApplicationData);
+        var databasePath = Path.Combine(dataDirectory, "localfinance.db");
+        var connectionString = new SqliteConnectionStringBuilder { DataSource = databasePath }.ToString();
+
+        services.Configure<LocalStorageOptions>(options =>
+        {
+            options.DataDirectory = dataDirectory;
+            options.DatabasePath = databasePath;
+        });
+
+        services.AddDbContext<LocalFinanceDbContext>(options => options.UseSqlite(connectionString));
+        services.AddHostedService<DatabaseInitializer>();
+
+        return services;
+    }
+}

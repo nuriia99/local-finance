@@ -1,0 +1,4 @@
+# Excepciones justificadas para la mini auditoria de puertas traseras.
+# Formato: ruta|etiqueta|motivo
+# Cada excepcion debe ser estrecha y revisarse en el PR.
+tests/LocalFinance.Architecture.Tests/LayerDependencyTests.cs|carga dinamica .NET|Los tests de arquitectura cargan ensamblados por nombre para comprobar dependencias entre capas.

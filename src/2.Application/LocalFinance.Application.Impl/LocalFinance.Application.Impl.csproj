@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\2.Application\LocalFinance.Application.Contracts\LocalFinance.Application.Contracts.csproj" />
+    <ProjectReference Include="..\..\3.Domain\LocalFinance.Domain\LocalFinance.Domain.csproj" />
+    <ProjectReference Include="..\..\5.XCutting\LocalFinance.XCutting\LocalFinance.XCutting.csproj" />
+  </ItemGroup>
+</Project>

@@ -6,7 +6,7 @@ Local Finance es una aplicación para Windows que organiza movimientos, cuentas,
 
 El repositorio es público y contiene solo código, documentación y fixtures sintéticos. El código es agnóstico de banco: el nombre de la institución es una etiqueta del usuario, no código versionado. La extracción de PDFs es automática y no usa plantillas.
 
-**Estado:** diseño inicial cerrado; implementación pendiente.
+**Estado:** F0 implementado: esqueleto local, SQLite, HTTPS local y CI. Siguiente fase: F1. La PR está pendiente de aprobación humana.
 
 ## Decisiones clave
 
@@ -24,9 +24,8 @@ El repositorio es público y contiene solo código, documentación y fixtures si
 | Datos | Una sola base SQLite; separación lógica por `Ledger` |
 | Moneda | EUR |
 | Bancos | Agnóstico: el usuario solo define la institución; extracción automática sin plantillas ni nombres de bancos |
-| PDFs | Extracción automática solo con capa de texto; sin OCR en el MVP |
+| PDFs | Extracción automática solo con capa de texto; sin OCR en el MVP; se leen al subirlos y se descartan, sin guardar en BD ni disco |
 | Actualización | Cadencia mensual fija; aviso «tienes que actualizar los datos» si hay instituciones pendientes |
-| PDFs | Se leen al subirlos y se descartan; no se guardan en BD ni en disco |
 | Backup | Base SQLite completa, cifrada; solo si cambia; 7 diarios / 4 semanales / 12 mensuales; restauración probada mensualmente |
 | Límite | 5 GB de datos de la app, incluyendo backups |
 | HTTPS | Certificado local de confianza en loopback |
@@ -94,15 +93,23 @@ La app también analiza conceptos e importes de los últimos movimientos para pr
 
 La UI muestra la fecha del último PDF importado correctamente y hace cuánto fue. La cadencia es mensual fija: si alguna institución activa no tiene un import completado en el mes natural actual, aparece el aviso «Tienes que actualizar los datos» con la lista de pendientes. También se muestra el estado por institución y el detalle por cuenta.
 
-## Arranque previsto
+## Arranque
+
+La primera vez, si el certificado HTTPS local no está confiado:
+
+```powershell
+.\scripts\setup-local-https.ps1
+```
+
+Después:
 
 ```powershell
 .\start.cmd
 ```
 
-`start.cmd` está preparado para arrancar el proyecto WebApi y abrir el navegador cuando exista el código de la aplicación (fase F0). No instala servicio, no se autoarranca y no abre puertos fuera de loopback.
+`start.cmd` arranca la app en `https://localhost:5443` y abre el navegador. No instala servicio, no se autoarranca y no abre puertos fuera de loopback. Los datos se guardan por defecto en `%LOCALAPPDATA%\LocalFinance`.
 
-## Arquitectura prevista
+## Arquitectura
 
 ```
 Navegador
@@ -114,7 +121,7 @@ ASP.NET Core MVC + Razor + HTMX
   └─ PdfWorker (stdin/stdout, sin BD ni red)
 ```
 
-Stack previsto:
+Stack:
 
 - .NET 10 y C# 14.
 - ASP.NET Core MVC controllers + Razor Views + HTMX vendoreado.
@@ -123,14 +130,14 @@ Stack previsto:
 - xUnit + FluentAssertions 7.x + NetArchTest.
 - Sin Docker, sin nube, sin login.
 
-## Estructura prevista
+## Estructura
 
 ```
 src/        1.Presentation · 2.Application · 3.Domain · 4.Infrastructure · 5.XCutting
 tests/      tests unitarios y de arquitectura por capa
-tools/      worker PDF
-scripts/    check-sensitive.sh · check-backdoors.sh
-.github/    workflows/pr-security.yml · pull_request_template.md
+tools/      worker PDF (fase F2)
+scripts/    check-sensitive.sh · check-backdoors.sh · setup-local-https.ps1
+.github/    workflows/ci.yml · workflows/pr-security.yml · pull_request_template.md
 docs/       visión, arquitectura, modelo de datos, seguridad y roadmap
 ```
 

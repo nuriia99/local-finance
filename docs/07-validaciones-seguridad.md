@@ -21,6 +21,7 @@ El objetivo no es demostrar matemáticamente que no existe una puerta trasera. E
 | Check de archivos y secretos | `scripts/check-sensitive.sh` | Bloquea extensiones/rutas sensibles y patrones de secretos |
 | Check de puertas traseras | `scripts/check-backdoors.sh` | Bloquea APIs y patrones peligrosos en código, scripts y configuración |
 | Workflow | `.github/workflows/pr-security.yml` | Ejecuta ambos scripts en cada PR y en `main` |
+| Allowlist | `.github/security-allowlist.txt` | Excepciones estrechas y justificadas para la mini auditoría |
 | Protección de rama | GitHub | Exige PR y el check `pr-security`; historial lineal; sin force push ni borrado |
 | Plantilla de PR | `.github/pull_request_template.md` | Recuerda la revisión manual de seguridad |
 
@@ -77,8 +78,9 @@ Por eso, cada PR incluye una checklist manual. El resultado del check se debe le
 
 1. Si es un falso positivo, se justifica en el PR.
 2. La excepción debe ser **estrecha**: un archivo, una API concreta y un motivo claro.
-3. No se añaden exclusiones amplias que apaguen el check para todo el repo.
-4. Los cambios en `.github/workflows`, `scripts/` y la protección de rama se revisan con especial atención.
+3. Se registra en `.github/security-allowlist.txt` con formato `ruta|etiqueta|motivo`, se revisa en el PR y el script muestra un aviso, no la oculta.
+4. No se añaden exclusiones amplias que apaguen el check para todo el repo.
+5. Los cambios en `.github/workflows`, `scripts/`, la allowlist y la protección de rama se revisan con especial atención.
 5. Si hay duda sobre si una API es necesaria o sobre el nivel de seguridad adecuado, se pregunta al usuario antes de decidir.
 
 ## 6. Nivel de seguridad según el proyecto

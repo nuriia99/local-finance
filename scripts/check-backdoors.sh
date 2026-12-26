@@ -5,6 +5,14 @@ set -euo pipefail
 # No imprime el contenido que coincide: solo archivo, etiqueta y lineas.
 
 fail=0
+declare -A ALLOWED=()
+allowlist_file="${SECURITY_ALLOWLIST_FILE:-.github/security-allowlist.txt}"
+if [[ -f "$allowlist_file" ]]; then
+    while IFS='|' read -r allow_file allow_label _reason; do
+        [[ -z "$allow_file" || "$allow_file" == \#* ]] && continue
+        ALLOWED["$allow_file|$allow_label"]=1
+    done < "$allowlist_file"
+fi
 mapfile -d '' files < <(git ls-files -z)
 
 for file in "${files[@]}"; do
@@ -25,6 +33,11 @@ for file in "${files[@]}"; do
         local pattern="$2"
         local insensitive="$3"
         local lines
+
+        if [[ -n "${ALLOWED["$file|$label"]+x}" ]]; then
+            echo "::notice file=$file::Excepcion de seguridad justificada: $label"
+            return
+        fi
 
         if [[ "$insensitive" == "1" ]]; then
             lines=$(grep -I -n -i -E -- "$pattern" "$file" 2>/dev/null | cut -d: -f1 || true)

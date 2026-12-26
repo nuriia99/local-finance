@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\2.Application\LocalFinance.Application.Impl\LocalFinance.Application.Impl.csproj" />
+    <ProjectReference Include="..\..\4.Infrastructure\LocalFinance.Infrastructure.Impl\LocalFinance.Infrastructure.Impl.csproj" />
+    <ProjectReference Include="..\..\5.XCutting\LocalFinance.XCutting\LocalFinance.XCutting.csproj" />
+    <ProjectReference Include="..\LocalFinance.Presentation.Contracts\LocalFinance.Presentation.Contracts.csproj" />
+  </ItemGroup>
+</Project>
