@@ -1,0 +1,124 @@
+@model TransactionsViewModel
+@{
+    ViewData["Title"] = "Movimientos";
+}
+
+<section>
+    <h2>Movimientos</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Fecha</th>
+                <th>Ledger</th>
+                <th>Cuenta</th>
+                <th>Concepto</th>
+                <th>Categoria</th>
+                <th>Importe</th>
+                <th>Tipo</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var row in Model.Transactions)
+            {
+                <tr>
+                    <td>@row.Transaction.Date</td>
+                    <td>@row.LedgerName</td>
+                    <td>@row.AccountName</td>
+                    <td>@row.Transaction.Description</td>
+                    <td>@(row.CategoryName ?? "-")</td>
+                    <td>@($"{row.Transaction.AmountCents / 100m:N2} €")</td>
+                    <td>@row.Transaction.Kind @(row.Transaction.TransferKind is { } kind ? $"({kind})" : string.Empty)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>
+
+<section>
+    <h3>Registrar gasto o ingreso</h3>
+    <form method="post" asp-controller="Transactions" asp-action="CreateNormal" class="stack">
+        <label>
+            Cuenta
+            <select name="AccountId" required>
+                @foreach (var account in Model.Accounts)
+                {
+                    var ledgerName = Model.Ledgers.FirstOrDefault(ledger => ledger.Id == account.LedgerId)?.Name ?? "Ledger";
+                    <option value="@account.Id">@ledgerName / @account.Name</option>
+                }
+            </select>
+        </label>
+        <label>
+            Tipo
+            <select name="Kind">
+                <option value="expense">Gasto</option>
+                <option value="income">Ingreso</option>
+            </select>
+        </label>
+        <label>
+            Categoria
+            <select name="CategoryId">
+                <option value="">Sin categoria</option>
+                @foreach (var category in Model.Categories)
+                {
+                    <option value="@category.Id">@category.Name</option>
+                }
+            </select>
+        </label>
+        <label>
+            Fecha
+            <input name="Date" type="date" value="@DateOnly.FromDateTime(DateTime.Today)" required />
+        </label>
+        <label>
+            Concepto
+            <input name="Description" required maxlength="200" />
+        </label>
+        <label>
+            Importe (EUR)
+            <input name="Amount" type="number" step="0.01" min="0.01" required />
+        </label>
+        <button type="submit">Registrar</button>
+    </form>
+</section>
+
+<section>
+    <h3>Registrar transferencia o aportacion</h3>
+    <form method="post" asp-controller="Transactions" asp-action="CreateTransfer" class="stack">
+        <label>
+            Cuenta origen
+            <select name="FromAccountId" required>
+                @foreach (var account in Model.Accounts)
+                {
+                    var ledgerName = Model.Ledgers.FirstOrDefault(ledger => ledger.Id == account.LedgerId)?.Name ?? "Ledger";
+                    <option value="@account.Id">@ledgerName / @account.Name</option>
+                }
+            </select>
+        </label>
+        <label>
+            Cuenta destino
+            <select name="ToAccountId" required>
+                @foreach (var account in Model.Accounts)
+                {
+                    var ledgerName = Model.Ledgers.FirstOrDefault(ledger => ledger.Id == account.LedgerId)?.Name ?? "Ledger";
+                    <option value="@account.Id">@ledgerName / @account.Name</option>
+                }
+            </select>
+        </label>
+        <label>
+            Tipo
+            <select name="TransferKind" asp-items="Html.GetEnumSelectList<TransferKind>()"></select>
+        </label>
+        <label>
+            Fecha
+            <input name="Date" type="date" value="@DateOnly.FromDateTime(DateTime.Today)" required />
+        </label>
+        <label>
+            Concepto
+            <input name="Description" required maxlength="200" />
+        </label>
+        <label>
+            Importe (EUR)
+            <input name="Amount" type="number" step="0.01" min="0.01" required />
+        </label>
+        <button type="submit">Registrar transferencia</button>
+    </form>
+</section>

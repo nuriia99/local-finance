@@ -1,0 +1,45 @@
+@model CategoriesViewModel
+@{
+    ViewData["Title"] = "Categorias";
+}
+
+<section>
+    <h2>Categorias</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Ledger</th>
+                <th>Nombre</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var row in Model.Categories)
+            {
+                <tr>
+                    <td>@row.LedgerName</td>
+                    <td>@row.Category.Name</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>
+
+<section>
+    <h3>Crear categoria</h3>
+    <form method="post" asp-controller="Categories" asp-action="Create" class="stack">
+        <label>
+            Ledger
+            <select name="LedgerId" required>
+                @foreach (var ledger in Model.Ledgers)
+                {
+                    <option value="@ledger.Id">@ledger.Name (@ledger.Kind)</option>
+                }
+            </select>
+        </label>
+        <label>
+            Nombre
+            <input name="Name" required maxlength="80" />
+        </label>
+        <button type="submit">Crear categoria</button>
+    </form>
+</section>

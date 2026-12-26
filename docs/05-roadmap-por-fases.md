@@ -31,22 +31,29 @@
 
 **Criterio de salida:** `start.cmd` abre la app con HTTPS local, crea la BD y muestra una página vacía; los tests pasan; el repo no contiene datos ni PDFs; `pr-security` está configurado.
 
-## F1 — Perfiles, ledgers, cuentas, conjunta y backup
+## F1a — Perfiles, ledgers, cuentas, conjunta, categorías y movimientos manuales
 
-**Objetivo:** gestionar perfiles, ledgers y cuentas sin importar PDFs todavía.
+**Objetivo:** gestionar la estructura financiera local sin importar PDFs todavía.
 
 - `Profile` + `Ledger`: creación inicial de **Mío** y **Demo**; la arquitectura permite más; conjunta opcional.
 - Perfil demo obligatorio, editable y con reset para partir de cero; demo solo y nunca mezclado.
-- Borrado de perfil real: elimina todos sus datos; si pertenece a una conjunta, se bloquea hasta resolver la conjunta (regla pendiente).
-- Selector de ledgers: abrir cualquier conjunto de ledgers reales.
+- Borrado de perfil real: elimina todos sus datos; si pertenece a una conjunta, se bloquea hasta resolver la conjunta.
+- Selección de perfiles para abrir el dashboard; demo solo o perfiles reales, nunca mezclados.
 - Cuentas personales y conjuntas; dos miembros con reparto editable por porcentaje e histórico; por defecto 50/50; cambios con fecha de hoy o futura, nunca pasada; saldo inicial en EUR.
-- Instituciones definidas por el usuario; cadencia mensual fija (mes natural) con aviso «tienes que actualizar los datos» si hay pendientes.
-- Categorías y reglas por ledger; categoría `Inversión` por defecto.
-- Movimientos manuales, transferencias internas y aportaciones a conjunta como transferencia, no como gasto.
-- Dashboard mínimo: saldo personal, saldo de conjunta, parte según porcentaje vigente y gastos sin duplicar.
-- Backup completo de SQLite cifrado, retención 7/4/12, restauración documentada y mensual, y salto si `DataVersion` no cambió.
+- Instituciones definidas por el usuario (solo etiqueta); la cadencia mensual y el aviso de actualización se activan en F2.
+- Categorías por ledger; categoría `Inversión` por defecto. Reglas y métrica de acierto pasan a F3.
+- Movimientos manuales de gasto/ingreso, transferencias internas y aportaciones a conjunta como transferencia, no como gasto.
+- Dashboard mínimo: saldo personal, parte en conjunta según porcentaje vigente, gastos del mes sin duplicar y resumen de conjuntas.
 
-**Criterio de salida:** se pueden crear varios perfiles/ledgers y una conjunta, cambiar el reparto (por ejemplo 50/50 a 40/60) con vigencia futura sin alterar el histórico, registrar una aportación y un gasto conjunto, ver totales según el porcentaje vigente, resetear el demo y restaurar un backup completo. Un backup sin cambios no crea copia; el borrado de un perfil sin conjunta elimina todos sus datos.
+**Criterio de salida:** se pueden crear perfiles, una conjunta, cambiar el reparto con vigencia futura sin alterar el histórico, crear cuentas y categorías, registrar una aportación y un gasto conjunto, resetear el demo y ver totales correctos.
+
+## F1b — Backup completo de SQLite
+
+- Backup completo de la base SQLite, cifrado, retención 7/4/12, restauración documentada y mensual.
+- Salto si `DataVersion` no cambió; estado de última copia fuera de la BD.
+- Prueba de restauración manual documentada.
+
+**Criterio de salida:** se crea copia solo si hubo cambios y se restaura correctamente. Sin tests de integración; decisión de backup probada con tests unitarios y smoke manual.
 
 ## F2 — Importación PDF agnóstica y estado de actualización
 

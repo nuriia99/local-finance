@@ -4,9 +4,29 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>@ViewData["Title"] - Local Finance</title>
+    <link rel="stylesheet" href="~/site.css" />
 </head>
 <body>
+    <header>
+        <h1><a asp-controller="Dashboard" asp-action="Index">Local Finance</a></h1>
+        <nav>
+            <a asp-controller="Dashboard" asp-action="Index">Dashboard</a>
+            <a asp-controller="Profiles" asp-action="Index">Perfiles</a>
+            <a asp-controller="Ledgers" asp-action="Index">Ledgers</a>
+            <a asp-controller="Accounts" asp-action="Index">Cuentas</a>
+            <a asp-controller="Categories" asp-action="Index">Categorias</a>
+            <a asp-controller="Transactions" asp-action="Index">Movimientos</a>
+        </nav>
+    </header>
     <main>
+        @if (TempData["Message"] is string message)
+        {
+            <p class="message">@message</p>
+        }
+        @if (TempData["Error"] is string error)
+        {
+            <p class="error">@error</p>
+        }
         @RenderBody()
     </main>
 </body>

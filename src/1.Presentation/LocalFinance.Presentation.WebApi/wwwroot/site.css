@@ -1,0 +1,118 @@
+body {
+    font-family: Segoe UI, sans-serif;
+    margin: 0;
+    background: #f5f7fa;
+    color: #1f2937;
+}
+
+header {
+    background: #0f172a;
+    color: #fff;
+    padding: 1rem 2rem;
+}
+
+header h1 {
+    margin: 0 0 .5rem;
+    font-size: 1.4rem;
+}
+
+header a {
+    color: #fff;
+    text-decoration: none;
+}
+
+nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+main {
+    padding: 2rem;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+section, .card {
+    background: #fff;
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.25rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+}
+
+h2, h3 {
+    margin-top: 0;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    text-align: left;
+    padding: .45rem .5rem;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+form.inline {
+    display: inline;
+}
+
+form.stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    align-items: end;
+    margin-top: .75rem;
+}
+
+label {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    font-size: .9rem;
+}
+
+input, select, button {
+    font: inherit;
+    padding: .4rem .5rem;
+}
+
+button {
+    cursor: pointer;
+}
+
+.message {
+    background: #dcfce7;
+    color: #166534;
+    padding: .6rem .8rem;
+    border-radius: 6px;
+}
+
+.error {
+    background: #fee2e2;
+    color: #991b1b;
+    padding: .6rem .8rem;
+    border-radius: 6px;
+}
+
+.metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.metric {
+    background: #f8fafc;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    padding: .75rem 1rem;
+    min-width: 180px;
+}
+
+.metric strong {
+    display: block;
+    font-size: 1.2rem;
+}
