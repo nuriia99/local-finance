@@ -7,7 +7,6 @@ set "URL=https://localhost:5443"
 
 if not exist "%PROJECT%" (
     echo No se encuentra el proyecto WebApi: %PROJECT%
-    echo start.cmd estara operativo cuando exista el proyecto de la fase F0.
     exit /b 1
 )
 
@@ -18,7 +17,6 @@ if errorlevel 1 (
 )
 
 set "ASPNETCORE_ENVIRONMENT=Production"
-set "ASPNETCORE_URLS=%URL%"
 
 start "Local Finance" cmd /k dotnet run --project "%PROJECT%" --no-launch-profile
 timeout /t 3 /nobreak >nul
