@@ -11,7 +11,7 @@ public sealed class TransactionsController(
     ITransactionService transactionService,
     IAccountService accountService,
     ICategoryService categoryService,
-    ILedgerService ledgerService) : Controller
+    ILedgerService ledgerService) : LocalFinanceController
 {
     [HttpGet("/transactions")]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
@@ -68,8 +68,7 @@ public sealed class TransactionsController(
                 Money.ToCents(form.Amount),
                 cancellationToken);
 
-        SetTempMessage(result.IsSuccess, result.IsSuccess ? "Movimiento registrado." : result.Error!.Message);
-        return RedirectToAction(nameof(Index));
+        return RedirectWithResult(nameof(Index), result, "Movimiento registrado.");
     }
 
     [HttpPost("/transactions/transfer/create")]
@@ -86,12 +85,6 @@ public sealed class TransactionsController(
             Money.ToCents(form.Amount),
             cancellationToken);
 
-        SetTempMessage(result.IsSuccess, result.IsSuccess ? "Transferencia registrada." : result.Error!.Message);
-        return RedirectToAction(nameof(Index));
-    }
-
-    private void SetTempMessage(bool isSuccess, string message)
-    {
-        TempData[isSuccess ? "Message" : "Error"] = message;
+        return RedirectWithResult(nameof(Index), result, "Transferencia registrada.");
     }
 }
