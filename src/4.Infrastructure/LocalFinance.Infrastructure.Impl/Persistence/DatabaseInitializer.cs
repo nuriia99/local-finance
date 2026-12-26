@@ -40,7 +40,7 @@ public sealed class DatabaseInitializer(
             return;
         }
 
-        var myProfile = Profile.CreateReal("Mío");
+        var myProfile = Profile.CreateReal("Personal");
         var myLedger = Ledger.CreatePersonal(myProfile.Id);
         var demoProfile = Profile.CreateDemo();
         var demoLedger = Ledger.CreateDemo(demoProfile.Id);

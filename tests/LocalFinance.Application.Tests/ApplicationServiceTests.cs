@@ -25,10 +25,10 @@ public sealed class ApplicationServiceTests
         var store = new FakeStore();
         var service = new ProfileService(store, store, store, store);
 
-        var result = await service.CreateAsync("Mio", CancellationToken.None);
+        var result = await service.CreateAsync("Personal", CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
-        store.Profiles.Should().ContainSingle(profile => profile.Name == "Mio");
+        store.Profiles.Should().ContainSingle(profile => profile.Name == "Personal");
         store.Ledgers.Should().ContainSingle(ledger => ledger.Kind == LedgerKind.Personal);
         store.Categories.Should().ContainSingle(category => category.Name == Category.DefaultInvestmentName);
         store.SaveCount.Should().Be(1);
@@ -38,10 +38,10 @@ public sealed class ApplicationServiceTests
     public async Task Create_profile_should_reject_duplicate_name()
     {
         var store = new FakeStore();
-        store.Profiles.Add(Profile.CreateReal("Mio"));
+        store.Profiles.Add(Profile.CreateReal("Personal"));
         var service = new ProfileService(store, store, store, store);
 
-        var result = await service.CreateAsync("mio", CancellationToken.None);
+        var result = await service.CreateAsync("Personal", CancellationToken.None);
 
         result.IsFailure.Should().BeTrue();
         result.Error!.Code.Should().Be("profile_name_duplicate");
@@ -64,7 +64,7 @@ public sealed class ApplicationServiceTests
     public async Task Profile_in_joint_should_not_be_deleted()
     {
         var store = new FakeStore();
-        var profile = Profile.CreateReal("Mio");
+        var profile = Profile.CreateReal("Personal");
         var joint = Ledger.CreateJoint("Piso");
         store.Profiles.Add(profile);
         store.Ledgers.Add(joint);
@@ -81,7 +81,7 @@ public sealed class ApplicationServiceTests
     public async Task Delete_profile_should_cascade_its_ledger_data()
     {
         var store = new FakeStore();
-        var profile = Profile.CreateReal("Mio");
+        var profile = Profile.CreateReal("Personal");
         var ledger = Ledger.CreatePersonal(profile.Id);
         store.Profiles.Add(profile);
         store.Ledgers.Add(ledger);
@@ -271,7 +271,7 @@ public sealed class ApplicationServiceTests
     public async Task Dashboard_should_reject_mixing_demo_and_real_profiles()
     {
         var store = new FakeStore();
-        var real = Profile.CreateReal("Mio");
+        var real = Profile.CreateReal("Personal");
         var demo = Profile.CreateDemo();
         store.Profiles.AddRange([real, demo]);
         var service = new DashboardService(store, store, store, store);

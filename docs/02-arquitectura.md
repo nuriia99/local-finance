@@ -42,7 +42,7 @@ Un `Ledger` es una **partición de datos**: el conjunto al que pertenecen cuenta
 - `Ledger` **Demo**: pertenece al perfil demo.
 - `Ledger` **Joint**: es una cuenta conjunta, compartida por dos perfiles reales con reparto editable por porcentaje. Por defecto 50/50; puede ser 40/60 u otro que sume 100 %. Los cambios tienen fecha de vigencia.
 
-El uso inicial es un único usuario Windows con dos perfiles: **Mío** y **Demo**. La arquitectura permite crear más perfiles y ledgers si en el futuro hace falta, pero no es un objetivo del MVP. El demo solo se abre solo y nunca se mezcla con ledgers reales.
+El uso inicial es un único usuario Windows con dos perfiles: **Personal** y **Demo**. La arquitectura permite crear más perfiles y ledgers si en el futuro hace falta, pero no es un objetivo del MVP. El demo solo se abre solo y nunca se mezcla con ledgers reales.
 
 El usuario ve perfiles/ledgers; la base de datos separa por `Ledger`. Así una conjunta no se duplica en los dos perfiles y el demo no se mezcla con datos reales. Cada fila financiera lleva `LedgerId`; los repositorios reciben siempre un alcance de ledgers.
 

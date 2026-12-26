@@ -18,7 +18,7 @@ public sealed class DashboardControllerTests
     [Fact]
     public async Task Index_without_selection_should_open_real_profiles_only()
     {
-        var real = new ProfileDto(Guid.NewGuid(), "Mío", ProfileKind.Real);
+        var real = new ProfileDto(Guid.NewGuid(), "Personal", ProfileKind.Real);
         var demo = new ProfileDto(Guid.NewGuid(), "Demo", ProfileKind.Demo);
         var dashboard = new DashboardDto([new DashboardProfileDto(real.Id, real.Name)], 100, 0, 100, 0, []);
         var controller = new DashboardController(
@@ -37,7 +37,7 @@ public sealed class DashboardControllerTests
     [Fact]
     public async Task Index_should_show_error_when_dashboard_fails()
     {
-        var real = new ProfileDto(Guid.NewGuid(), "Mío", ProfileKind.Real);
+        var real = new ProfileDto(Guid.NewGuid(), "Personal", ProfileKind.Real);
         var controller = new DashboardController(
             new DashboardServiceStub(null, OperationResult<DashboardDto>.Failure("dashboard_no_profiles", "Selecciona un perfil.")),
             new ProfileServiceStub([real]));

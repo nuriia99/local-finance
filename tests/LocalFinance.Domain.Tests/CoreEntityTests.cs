@@ -56,9 +56,9 @@ public sealed class CoreEntityTests
     [Fact]
     public void Profile_should_trim_name_and_keep_kind()
     {
-        var profile = Profile.CreateReal("  Mio  ");
+        var profile = Profile.CreateReal("  Personal  ");
 
-        profile.Name.Should().Be("Mio");
+        profile.Name.Should().Be("Personal");
         profile.Kind.Should().Be(ProfileKind.Real);
     }
 

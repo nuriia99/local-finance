@@ -7,7 +7,7 @@
 
 El usuario pidió que todos los datos vivan en la misma base, pero asignados a un perfil para que no se mezclen. Para que una cuenta conjunta sea compartida sin duplicar movimientos, se separan dos conceptos:
 
-- **`Profile`**: la persona visible en el selector. Inicialmente **Mío** y **Demo**; la arquitectura admite más si hiciera falta.
+- **`Profile`**: la persona visible en el selector. Inicialmente **Personal** y **Demo**; la arquitectura admite más si hiciera falta.
 - **`Ledger`**: la partición técnica de datos. Todo dato financiero pertenece a un `Ledger`.
 
 | Tipo de `Ledger` | Propietario | Uso |
@@ -16,7 +16,7 @@ El usuario pidió que todos los datos vivan en la misma base, pero asignados a u
 | `Joint` | Dos `Profile` reales como miembros | Cuenta conjunta compartida con reparto editable; por defecto 50/50 |
 | `Demo` | Un `Profile` demo | Datos mock y PDFs de prueba |
 
-Se pueden crear más perfiles y ledgers personales si hace falta, aunque el uso inicial es un único usuario Windows con **Mío** y **Demo**. Cada conjunta tiene exactamente dos miembros reales y un reparto por porcentaje editable (por defecto 50/50; puede ser 40/60, etc.) con histórico por fecha. El demo solo se consulta solo; nunca se mezcla con reales.
+Se pueden crear más perfiles y ledgers personales si hace falta, aunque el uso inicial es un único usuario Windows con **Personal** y **Demo**. Cada conjunta tiene exactamente dos miembros reales y un reparto por porcentaje editable (por defecto 50/50; puede ser 40/60, etc.) con histórico por fecha. El demo solo se consulta solo; nunca se mezcla con reales.
 
 Reglas de selección:
 

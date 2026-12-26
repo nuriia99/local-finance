@@ -35,7 +35,7 @@
 
 **Objetivo:** gestionar la estructura financiera local sin importar PDFs todavía.
 
-- `Profile` + `Ledger`: creación inicial de **Mío** y **Demo**; la arquitectura permite más; conjunta opcional.
+- `Profile` + `Ledger`: creación inicial de **Personal** y **Demo**; la arquitectura permite más; conjunta opcional.
 - Perfil demo obligatorio, editable y con reset para partir de cero; demo solo y nunca mezclado.
 - Borrado de perfil real: elimina todos sus datos; si pertenece a una conjunta, se bloquea hasta resolver la conjunta.
 - Selección de perfiles para abrir el dashboard; demo solo o perfiles reales, nunca mezclados.
