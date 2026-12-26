@@ -11,6 +11,7 @@ public sealed class TransactionService(
     ITransactionRepository transactions,
     IAccountRepository accounts,
     ILedgerRepository ledgers,
+    IJointLedgerRepository jointLedgers,
     ICategoryRepository categories,
     IUnitOfWork unitOfWork) : ITransactionService
 {
@@ -93,7 +94,7 @@ public sealed class TransactionService(
             }
 
             if (fromLedger.OwnerProfileId is not { } ownerId ||
-                !await ledgers.IsJointMemberAsync(toLedger.Id, ownerId, cancellationToken))
+                !await jointLedgers.IsMemberAsync(toLedger.Id, ownerId, cancellationToken))
             {
                 return OperationResult.Failure("joint_member_invalid", "El titular de la cuenta personal no es miembro de la conjunta.");
             }

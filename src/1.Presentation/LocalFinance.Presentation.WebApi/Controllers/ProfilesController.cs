@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace LocalFinance.Presentation.WebApi.Controllers;
 
-public sealed class ProfilesController(IProfileService profileService) : Controller
+public sealed class ProfilesController(IProfileService profileService) : LocalFinanceController
 {
     [HttpGet("/profiles")]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
@@ -23,8 +23,7 @@ public sealed class ProfilesController(IProfileService profileService) : Control
         CancellationToken cancellationToken)
     {
         var result = await profileService.CreateAsync(name, cancellationToken);
-        SetTempMessage(result.IsSuccess, result.IsSuccess ? "Perfil creado." : result.Error!.Message);
-        return RedirectToAction(nameof(Index));
+        return RedirectWithResult(nameof(Index), result, "Perfil creado.");
     }
 
     [HttpPost("/profiles/delete")]
@@ -33,20 +32,13 @@ public sealed class ProfilesController(IProfileService profileService) : Control
         CancellationToken cancellationToken)
     {
         var result = await profileService.DeleteAsync(profileId, cancellationToken);
-        SetTempMessage(result.IsSuccess, result.IsSuccess ? "Perfil eliminado." : result.Error!.Message);
-        return RedirectToAction(nameof(Index));
+        return RedirectWithResult(nameof(Index), result, "Perfil eliminado.");
     }
 
     [HttpPost("/profiles/demo/reset")]
     public async Task<IActionResult> ResetDemo(CancellationToken cancellationToken)
     {
         var result = await profileService.ResetDemoAsync(cancellationToken);
-        SetTempMessage(result.IsSuccess, result.IsSuccess ? "Perfil demo reseteado." : result.Error!.Message);
-        return RedirectToAction(nameof(Index));
-    }
-
-    private void SetTempMessage(bool isSuccess, string message)
-    {
-        TempData[isSuccess ? "Message" : "Error"] = message;
+        return RedirectWithResult(nameof(Index), result, "Perfil demo reseteado.");
     }
 }

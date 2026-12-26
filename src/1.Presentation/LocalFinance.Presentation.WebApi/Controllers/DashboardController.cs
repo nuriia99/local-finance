@@ -9,7 +9,7 @@ namespace LocalFinance.Presentation.WebApi.Controllers;
 
 public sealed class DashboardController(
     IDashboardService dashboardService,
-    IProfileService profileService) : Controller
+    IProfileService profileService) : LocalFinanceController
 {
     [HttpGet("/")]
     public async Task<IActionResult> Index([FromQuery] Guid[]? profileIds, CancellationToken cancellationToken)

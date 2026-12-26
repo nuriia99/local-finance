@@ -23,7 +23,7 @@ public sealed class ApplicationServiceTests
     public async Task Create_profile_should_create_personal_ledger_and_investment_category()
     {
         var store = new FakeStore();
-        var service = new ProfileService(store, store, store, store);
+        var service = new ProfileService(store, store, store, store, store);
 
         var result = await service.CreateAsync("Personal", CancellationToken.None);
 
@@ -39,7 +39,7 @@ public sealed class ApplicationServiceTests
     {
         var store = new FakeStore();
         store.Profiles.Add(Profile.CreateReal("Personal"));
-        var service = new ProfileService(store, store, store, store);
+        var service = new ProfileService(store, store, store, store, store);
 
         var result = await service.CreateAsync("Personal", CancellationToken.None);
 
@@ -53,7 +53,7 @@ public sealed class ApplicationServiceTests
         var store = new FakeStore();
         var demo = Profile.CreateDemo();
         store.Profiles.Add(demo);
-        var service = new ProfileService(store, store, store, store);
+        var service = new ProfileService(store, store, store, store, store);
 
         var result = await service.DeleteAsync(demo.Id, CancellationToken.None);
 
@@ -69,7 +69,7 @@ public sealed class ApplicationServiceTests
         store.Profiles.Add(profile);
         store.Ledgers.Add(joint);
         store.Members.Add(new JointMember(joint.Id, profile.Id, DateTimeOffset.UtcNow));
-        var service = new ProfileService(store, store, store, store);
+        var service = new ProfileService(store, store, store, store, store);
 
         var result = await service.DeleteAsync(profile.Id, CancellationToken.None);
 
@@ -87,7 +87,7 @@ public sealed class ApplicationServiceTests
         store.Ledgers.Add(ledger);
         store.Accounts.Add(Account.Create(ledger.Id, null, "Cuenta", AccountType.Checking, 1000));
         store.Categories.Add(Category.CreateDefaultInvestment(ledger.Id));
-        var service = new ProfileService(store, store, store, store);
+        var service = new ProfileService(store, store, store, store, store);
 
         var result = await service.DeleteAsync(profile.Id, CancellationToken.None);
 
@@ -108,7 +108,7 @@ public sealed class ApplicationServiceTests
         store.Ledgers.Add(oldLedger);
         store.Accounts.Add(Account.Create(oldLedger.Id, null, "Cuenta demo", AccountType.Checking, 1000));
         store.Categories.Add(Category.CreateDefaultInvestment(oldLedger.Id));
-        var service = new ProfileService(store, store, store, store);
+        var service = new ProfileService(store, store, store, store, store);
 
         var result = await service.ResetDemoAsync(CancellationToken.None);
 
@@ -126,7 +126,7 @@ public sealed class ApplicationServiceTests
         var first = Profile.CreateReal("Uno");
         var second = Profile.CreateReal("Dos");
         store.Profiles.AddRange([first, second]);
-        var service = new LedgerService(store, store, store, store);
+        var service = new LedgerService(store, store, store, store, store);
 
         var result = await service.CreateJointAsync(
             "Piso",
@@ -153,7 +153,7 @@ public sealed class ApplicationServiceTests
         var real = Profile.CreateReal("Uno");
         var demo = Profile.CreateDemo();
         store.Profiles.AddRange([real, demo]);
-        var service = new LedgerService(store, store, store, store);
+        var service = new LedgerService(store, store, store, store, store);
 
         var result = await service.CreateJointAsync("Piso", real.Id, demo.Id, 50, 50, Today, Today, CancellationToken.None);
 
@@ -177,7 +177,7 @@ public sealed class ApplicationServiceTests
             new JointShare(Guid.NewGuid(), joint.Id, first.Id, 5000, Today, DateTimeOffset.UtcNow),
             new JointShare(Guid.NewGuid(), joint.Id, second.Id, 5000, Today, DateTimeOffset.UtcNow)
         ]);
-        var service = new LedgerService(store, store, store, store);
+        var service = new LedgerService(store, store, store, store, store);
 
         var future = Today.AddDays(1);
         var success = await service.ChangeJointSharesAsync(
@@ -224,7 +224,7 @@ public sealed class ApplicationServiceTests
     public async Task Transfer_service_should_create_two_legs_for_joint_contribution()
     {
         var store = BuildJointContributionStore(out var profile, out var personalLedger, out var jointLedger, out var personalAccount, out var jointAccount);
-        var service = new TransactionService(store, store, store, store, store);
+        var service = new TransactionService(store, store, store, store, store, store);
 
         var result = await service.AddTransferAsync(
             personalAccount.Id,
@@ -247,7 +247,7 @@ public sealed class ApplicationServiceTests
     public async Task Dashboard_should_apply_40_60_shares_without_double_counting()
     {
         var store = BuildDashboardStore();
-        var service = new DashboardService(store, store, store, store);
+        var service = new DashboardService(store, store, store, store, store);
         var first = store.Profiles.Single(profile => profile.Name == "Uno");
         var second = store.Profiles.Single(profile => profile.Name == "Dos");
 
@@ -274,7 +274,7 @@ public sealed class ApplicationServiceTests
         var real = Profile.CreateReal("Personal");
         var demo = Profile.CreateDemo();
         store.Profiles.AddRange([real, demo]);
-        var service = new DashboardService(store, store, store, store);
+        var service = new DashboardService(store, store, store, store, store);
 
         var result = await service.GetAsync([real.Id, demo.Id], Today, CancellationToken.None);
 

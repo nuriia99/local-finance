@@ -10,7 +10,7 @@ namespace LocalFinance.Presentation.WebApi.Controllers;
 public sealed class AccountsController(
     IAccountService accountService,
     IInstitutionService institutionService,
-    ILedgerService ledgerService) : Controller
+    ILedgerService ledgerService) : LocalFinanceController
 {
     [HttpGet("/accounts")]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
@@ -46,8 +46,7 @@ public sealed class AccountsController(
         CancellationToken cancellationToken)
     {
         var result = await institutionService.CreateAsync(ledgerId, name, cancellationToken);
-        SetTempMessage(result.IsSuccess, result.IsSuccess ? "Institucion creada." : result.Error!.Message);
-        return RedirectToAction(nameof(Index));
+        return RedirectWithResult(nameof(Index), result, "Institucion creada.");
     }
 
     [HttpPost("/accounts/create")]
@@ -63,12 +62,6 @@ public sealed class AccountsController(
             form.Type,
             Money.ToCents(form.OpeningBalance),
             cancellationToken);
-        SetTempMessage(result.IsSuccess, result.IsSuccess ? "Cuenta creada." : result.Error!.Message);
-        return RedirectToAction(nameof(Index));
-    }
-
-    private void SetTempMessage(bool isSuccess, string message)
-    {
-        TempData[isSuccess ? "Message" : "Error"] = message;
+        return RedirectWithResult(nameof(Index), result, "Cuenta creada.");
     }
 }

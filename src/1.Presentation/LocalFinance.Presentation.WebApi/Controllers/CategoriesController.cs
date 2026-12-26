@@ -8,7 +8,7 @@ namespace LocalFinance.Presentation.WebApi.Controllers;
 
 public sealed class CategoriesController(
     ICategoryService categoryService,
-    ILedgerService ledgerService) : Controller
+    ILedgerService ledgerService) : LocalFinanceController
 {
     [HttpGet("/categories")]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
@@ -36,12 +36,6 @@ public sealed class CategoriesController(
         CancellationToken cancellationToken)
     {
         var result = await categoryService.CreateAsync(ledgerId, name, cancellationToken);
-        SetTempMessage(result.IsSuccess, result.IsSuccess ? "Categoria creada." : result.Error!.Message);
-        return RedirectToAction(nameof(Index));
-    }
-
-    private void SetTempMessage(bool isSuccess, string message)
-    {
-        TempData[isSuccess ? "Message" : "Error"] = message;
+        return RedirectWithResult(nameof(Index), result, "Categoria creada.");
     }
 }
