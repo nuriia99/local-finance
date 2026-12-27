@@ -3,6 +3,7 @@ using System.Text;
 
 using LocalFinance.Application.Contracts.Imports;
 using LocalFinance.Application.Contracts.Pdf;
+using LocalFinance.Application.Impl.Rules;
 using LocalFinance.Domain.Imports;
 using LocalFinance.Domain.RepositoryContracts;
 using LocalFinance.Domain.Transactions;
@@ -18,7 +19,9 @@ public sealed class PdfImportService(
     IUnitOfWork unitOfWork,
     IPdfLayoutExtractor layoutExtractor,
     IPdfStatementExtractor statementExtractor,
-    ImportPreviewStore previewStore) : IPdfImportService
+    ImportPreviewStore previewStore,
+    ICategorizationRuleRepository rules,
+    CategorizationRuleApplier ruleApplier) : IPdfImportService
 {
     private const int MaxPdfBytes = 20 * 1024 * 1024;
 
@@ -130,6 +133,14 @@ public sealed class PdfImportService(
                 row.AmountCents,
                 batch.Id))
             .ToArray();
+
+        var activeRules = (await rules.ListAsync(cancellationToken))
+            .Where(rule => rule.LedgerId == preview.LedgerId && rule.IsActive)
+            .ToArray();
+        if (activeRules.Length > 0)
+        {
+            await ruleApplier.ApplyAsync(importedTransactions, activeRules, cancellationToken);
+        }
 
         await importBatches.AddAsync(batch, cancellationToken);
         await transactions.AddRangeAsync(importedTransactions, cancellationToken);

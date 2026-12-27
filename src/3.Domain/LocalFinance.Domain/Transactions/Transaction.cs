@@ -12,6 +12,13 @@ public enum TransferKind
     JointContribution
 }
 
+public enum CategorySource
+{
+    None,
+    Manual,
+    Rule
+}
+
 public sealed class Transaction
 {
     public const int MaxDescriptionLength = 200;
@@ -41,6 +48,7 @@ public sealed class Transaction
         Description = description;
         AmountCents = amountCents;
         CategoryId = categoryId;
+        CategorySource = categoryId.HasValue ? CategorySource.Manual : CategorySource.None;
         Kind = kind;
         TransferGroupId = transferGroupId;
         TransferKind = transferKind;
@@ -62,6 +70,10 @@ public sealed class Transaction
 
     public Guid? CategoryId { get; private set; }
 
+    public CategorySource CategorySource { get; private set; }
+
+    public Guid? AppliedRuleId { get; private set; }
+
     public TransactionKind Kind { get; private set; }
 
     public Guid? TransferGroupId { get; private set; }
@@ -74,12 +86,26 @@ public sealed class Transaction
 
     public void AssignCategory(Guid? categoryId)
     {
+        EnsureNormal();
+        CategoryId = categoryId;
+        CategorySource = categoryId.HasValue ? CategorySource.Manual : CategorySource.None;
+        AppliedRuleId = null;
+    }
+
+    public void ApplyRuleCategory(Guid categoryId, Guid ruleId)
+    {
+        EnsureNormal();
+        CategoryId = categoryId;
+        CategorySource = CategorySource.Rule;
+        AppliedRuleId = ruleId;
+    }
+
+    private void EnsureNormal()
+    {
         if (Kind != TransactionKind.Normal)
         {
             throw new InvalidOperationException("Solo los movimientos normales pueden tener categoria.");
         }
-
-        CategoryId = categoryId;
     }
 
     public static Transaction CreateExpense(

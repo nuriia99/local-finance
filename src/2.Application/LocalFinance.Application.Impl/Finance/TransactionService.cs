@@ -1,4 +1,5 @@
 using LocalFinance.Application.Contracts.Finance;
+using LocalFinance.Application.Impl.Rules;
 using LocalFinance.Domain.Categories;
 using LocalFinance.Domain.Ledgers;
 using LocalFinance.Domain.RepositoryContracts;
@@ -13,7 +14,9 @@ public sealed class TransactionService(
     ILedgerRepository ledgers,
     IJointLedgerRepository jointLedgers,
     ICategoryRepository categories,
-    IUnitOfWork unitOfWork) : ITransactionService
+    IUnitOfWork unitOfWork,
+    ICategorizationRuleRepository rules,
+    CategorizationRuleApplier ruleApplier) : ITransactionService
 {
     public async Task<IReadOnlyList<TransactionDto>> ListAsync(CancellationToken cancellationToken)
     {
@@ -169,6 +172,17 @@ public sealed class TransactionService(
         var transaction = isExpense
             ? Transaction.CreateExpense(account.LedgerId, account.Id, date, description.Trim(), amountCents, categoryId)
             : Transaction.CreateIncome(account.LedgerId, account.Id, date, description.Trim(), amountCents, categoryId);
+
+        if (categoryId is null)
+        {
+            var activeRules = (await rules.ListAsync(cancellationToken))
+                .Where(rule => rule.LedgerId == account.LedgerId && rule.IsActive)
+                .ToArray();
+            if (activeRules.Length > 0)
+            {
+                await ruleApplier.ApplyAsync([transaction], activeRules, cancellationToken);
+            }
+        }
 
         await transactions.AddAsync(transaction, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);

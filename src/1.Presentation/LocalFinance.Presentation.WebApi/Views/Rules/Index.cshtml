@@ -1,0 +1,109 @@
+@model RulesViewModel
+@{
+    ViewData["Title"] = "Reglas";
+    var ledgerNames = Model.Ledgers.ToDictionary(ledger => ledger.Id, ledger => ledger.Name);
+    var categoryNames = Model.Categories.ToDictionary(category => category.Id, category => category.Name);
+}
+
+<section>
+    <h2>Reglas de categorizacion</h2>
+    <p>Las reglas se aplican a movimientos sin categoria y se pueden desactivar. La metrica de acierto compara aciertos automaticos con cambios manuales.</p>
+    @if (Model.Rules.Count == 0)
+    {
+        <p>No hay reglas.</p>
+    }
+    else
+    {
+        <table>
+            <thead>
+                <tr>
+                    <th>Ledger</th>
+                    <th>Nombre</th>
+                    <th>Patron</th>
+                    <th>Categoria</th>
+                    <th>Prioridad</th>
+                    <th>Aciertos</th>
+                    <th>Cambios manuales</th>
+                    <th>Acierto</th>
+                    <th>Activa</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var rule in Model.Rules)
+                {
+                    <tr>
+                        <td>@ledgerNames.GetValueOrDefault(rule.LedgerId, "Desconocido")</td>
+                        <td>@rule.Name</td>
+                        <td>@rule.MatchPattern</td>
+                        <td>@categoryNames.GetValueOrDefault(rule.CategoryId, "Desconocida")</td>
+                        <td>@rule.Priority</td>
+                        <td>@rule.MatchCount</td>
+                        <td>@rule.ManualOverrideCount</td>
+                        <td>@rule.AccuracyPercent %</td>
+                        <td>
+                            <form method="post" asp-controller="Rules" asp-action="Toggle">
+                                <input type="hidden" name="RuleId" value="@rule.Id" />
+                                <input type="hidden" name="IsActive" value="@(rule.IsActive ? "false" : "true")" />
+                                <button type="submit">@(rule.IsActive ? "Desactivar" : "Activar")</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+<section>
+    <h3>Crear regla</h3>
+    <form method="post" asp-controller="Rules" asp-action="Create" class="stack">
+        <label>
+            Ledger
+            <select name="LedgerId" required>
+                @foreach (var ledger in Model.Ledgers)
+                {
+                    <option value="@ledger.Id">@ledger.Name (@ledger.Kind)</option>
+                }
+            </select>
+        </label>
+        <label>
+            Nombre
+            <input name="Name" required maxlength="100" />
+        </label>
+        <label>
+            Patron del concepto
+            <input name="MatchPattern" required maxlength="200" />
+        </label>
+        <label>
+            Categoria
+            <select name="CategoryId" required>
+                @foreach (var category in Model.Categories)
+                {
+                    <option value="@category.Id">@ledgerNames.GetValueOrDefault(category.LedgerId, "Ledger") / @category.Name</option>
+                }
+            </select>
+        </label>
+        <label>
+            Prioridad
+            <input name="Priority" type="number" min="0" value="0" required />
+        </label>
+        <button type="submit">Crear regla</button>
+    </form>
+</section>
+
+<section>
+    <h3>Aplicar reglas</h3>
+    <p>Categoriza movimientos sin categoria del ledger elegido. Los movimientos ya categorizados no se modifican.</p>
+    <form method="post" asp-controller="Rules" asp-action="Apply" class="stack">
+        <label>
+            Ledger
+            <select name="LedgerId" required>
+                @foreach (var ledger in Model.Ledgers)
+                {
+                    <option value="@ledger.Id">@ledger.Name (@ledger.Kind)</option>
+                }
+            </select>
+        </label>
+        <button type="submit">Aplicar reglas</button>
+    </form>
+</section>

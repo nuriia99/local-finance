@@ -4,6 +4,7 @@ using LocalFinance.Application.Impl.Dashboard;
 using LocalFinance.Application.Impl.Finance;
 using LocalFinance.Application.Impl.Ledgers;
 using LocalFinance.Application.Impl.Profiles;
+using LocalFinance.Application.Impl.Rules;
 using LocalFinance.Domain.Accounts;
 using LocalFinance.Domain.Categories;
 using LocalFinance.Domain.Institutions;
@@ -224,7 +225,7 @@ public sealed class ApplicationServiceTests
     public async Task Transfer_service_should_create_two_legs_for_joint_contribution()
     {
         var store = BuildJointContributionStore(out var profile, out var personalLedger, out var jointLedger, out var personalAccount, out var jointAccount);
-        var service = new TransactionService(store, store, store, store, store, store);
+        var service = new TransactionService(store, store, store, store, store, store, store, new CategorizationRuleApplier(new RuleMatchRecorder(store)));
 
         var result = await service.AddTransferAsync(
             personalAccount.Id,

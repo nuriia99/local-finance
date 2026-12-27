@@ -4,8 +4,11 @@ using LocalFinance.Application.Contracts.Finance;
 using LocalFinance.Application.Contracts.Imports;
 using LocalFinance.Application.Contracts.Ledgers;
 using LocalFinance.Application.Contracts.Profiles;
+using LocalFinance.Application.Contracts.Recurring;
+using LocalFinance.Application.Contracts.Rules;
 using LocalFinance.Application.Contracts.Suggestions;
 using LocalFinance.Domain.Accounts;
+using LocalFinance.Domain.Recurring;
 using LocalFinance.Domain.Transactions;
 
 namespace LocalFinance.Presentation.WebApi.ViewModels;
@@ -19,6 +22,8 @@ public sealed class DashboardViewModel
     public DashboardDto? Dashboard { get; init; }
 
     public UpdateStatusDto? UpdateStatus { get; init; }
+
+    public IReadOnlyList<RecurringPlanDto> RecurringPlans { get; init; } = [];
 
     public string? Error { get; init; }
 }
@@ -98,6 +103,66 @@ public sealed class CategoriesViewModel
     public IReadOnlyList<CategorySuggestionDto> Suggestions { get; init; } = [];
 
     public string? SuggestionError { get; init; }
+}
+
+public sealed class RecurringViewModel
+{
+    public IReadOnlyList<RecurringPlanDto> Plans { get; init; } = [];
+
+    public IReadOnlyList<RecurringCandidateDto> Candidates { get; init; } = [];
+
+    public IReadOnlyList<LedgerDto> Ledgers { get; init; } = [];
+
+    public IReadOnlyList<AccountDto> Accounts { get; init; } = [];
+
+    public IReadOnlyList<CategoryDto> Categories { get; init; } = [];
+}
+
+public sealed class RulesViewModel
+{
+    public IReadOnlyList<CategorizationRuleDto> Rules { get; init; } = [];
+
+    public IReadOnlyList<LedgerDto> Ledgers { get; init; } = [];
+
+    public IReadOnlyList<CategoryDto> Categories { get; init; } = [];
+}
+
+public sealed class CreateRecurringPlanFormModel
+{
+    public Guid LedgerId { get; set; }
+
+    public RecurringPlanKind Kind { get; set; } = RecurringPlanKind.Expense;
+
+    public string Name { get; set; } = string.Empty;
+
+    public decimal Amount { get; set; }
+
+    public int DayOfMonth { get; set; } = 1;
+
+    public DateOnly StartDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+
+    public DateOnly NextDueDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+
+    public Guid? FromAccountId { get; set; }
+
+    public Guid? ToAccountId { get; set; }
+
+    public Guid? CategoryId { get; set; }
+
+    public bool IsJointContribution { get; set; }
+}
+
+public sealed class CreateRuleFormModel
+{
+    public Guid LedgerId { get; set; }
+
+    public string Name { get; set; } = string.Empty;
+
+    public string MatchPattern { get; set; } = string.Empty;
+
+    public Guid CategoryId { get; set; }
+
+    public int Priority { get; set; }
 }
 
 public sealed class TransactionRowViewModel

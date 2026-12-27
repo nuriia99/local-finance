@@ -84,3 +84,11 @@ public interface ITransactionService
         long amountCents,
         CancellationToken cancellationToken);
 }
+
+public interface ITransactionCategoryService
+{
+    Task<OperationResult> AssignCategoryAsync(
+        Guid transactionId,
+        Guid? categoryId,
+        CancellationToken cancellationToken);
+}

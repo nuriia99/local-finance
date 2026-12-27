@@ -5,6 +5,7 @@ using FluentAssertions;
 using LocalFinance.Application.Contracts.Pdf;
 using LocalFinance.Application.Impl.Imports;
 using LocalFinance.Application.Impl.Pdf;
+using LocalFinance.Application.Impl.Rules;
 using LocalFinance.Domain.Accounts;
 using LocalFinance.Domain.Imports;
 using LocalFinance.Domain.Institutions;
@@ -44,6 +45,34 @@ public sealed class PdfImportAndStatusTests
     }
 
     [Fact]
+    public async Task Confirm_should_apply_active_categorization_rules_to_imported_movements()
+    {
+        var store = new FakeStore();
+        var ledger = Ledger.CreatePersonal(Guid.NewGuid());
+        var institution = Institution.Create(ledger.Id, "Banco Prueba");
+        var account = Account.Create(ledger.Id, institution.Id, "Cuenta", AccountType.Checking, 0);
+        var category = LocalFinance.Domain.Categories.Category.Create(ledger.Id, "Compra comida");
+        var rule = LocalFinance.Domain.Rules.CategorizationRule.Create(ledger.Id, "Supermercado", "supermercado", category.Id, 0);
+        store.Ledgers.Add(ledger);
+        store.Institutions.Add(institution);
+        store.Accounts.Add(account);
+        store.Categories.Add(category);
+        store.Rules.Add(rule);
+        var service = BuildImportService(store);
+        var pdf = Encoding.ASCII.GetBytes("%PDF-1.4 dummy");
+
+        var preview = await service.PreviewAsync(account.Id, "extracto.pdf", pdf, CancellationToken.None);
+        var confirm = await service.ConfirmAsync(preview.Value!.PreviewId, CancellationToken.None);
+
+        confirm.IsSuccess.Should().BeTrue();
+        var expense = store.Transactions.Should().ContainSingle(transaction => transaction.Description == "Supermercado").Subject;
+        expense.CategoryId.Should().Be(category.Id);
+        expense.CategorySource.Should().Be(LocalFinance.Domain.Transactions.CategorySource.Rule);
+        rule.MatchCount.Should().Be(1);
+        store.RuleMatchMetrics.Should().ContainSingle(metric => metric.RuleId == rule.Id && metric.Matched == 1);
+    }
+
+    [Fact]
     public async Task Update_status_should_mark_institutions_without_current_month_import_as_pending()
     {
         var store = new FakeStore();
@@ -75,7 +104,9 @@ public sealed class PdfImportAndStatusTests
             store,
             new StubLayoutExtractor(),
             new AutomaticStatementExtractor(),
-            new ImportPreviewStore());
+            new ImportPreviewStore(),
+            store,
+            new CategorizationRuleApplier(new RuleMatchRecorder(store)));
 
     private sealed class StubLayoutExtractor : IPdfLayoutExtractor
     {

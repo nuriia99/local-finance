@@ -4,7 +4,9 @@ using LocalFinance.Domain.Imports;
 using LocalFinance.Domain.Institutions;
 using LocalFinance.Domain.Ledgers;
 using LocalFinance.Domain.Profiles;
+using LocalFinance.Domain.Recurring;
 using LocalFinance.Domain.RepositoryContracts;
+using LocalFinance.Domain.Rules;
 using LocalFinance.Domain.Transactions;
 
 namespace LocalFinance.Application.Tests;
@@ -18,6 +20,9 @@ internal sealed class FakeStore :
     ICategoryRepository,
     ITransactionRepository,
     IImportBatchRepository,
+    IRecurringPlanRepository,
+    ICategorizationRuleRepository,
+    IRuleMatchMetricRepository,
     IUnitOfWork
 {
     public List<Profile> Profiles { get; } = [];
@@ -37,6 +42,12 @@ internal sealed class FakeStore :
     public List<Transaction> Transactions { get; } = [];
 
     public List<ImportBatch> ImportBatches { get; } = [];
+
+    public List<RecurringPlan> RecurringPlans { get; } = [];
+
+    public List<CategorizationRule> Rules { get; } = [];
+
+    public List<RuleMatchMetric> RuleMatchMetrics { get; } = [];
 
     public int SaveCount { get; private set; }
 
@@ -185,6 +196,45 @@ internal sealed class FakeStore :
         return Task.CompletedTask;
     }
 
+    Task<IReadOnlyList<RecurringPlan>> IRecurringPlanRepository.ListAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<RecurringPlan>>(RecurringPlans.ToArray());
+
+    Task<RecurringPlan?> IRecurringPlanRepository.GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
+        Task.FromResult(RecurringPlans.FirstOrDefault(plan => plan.Id == id));
+
+    Task IRecurringPlanRepository.AddAsync(RecurringPlan plan, CancellationToken cancellationToken)
+    {
+        RecurringPlans.Add(plan);
+        return Task.CompletedTask;
+    }
+
+    Task<IReadOnlyList<CategorizationRule>> ICategorizationRuleRepository.ListAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<CategorizationRule>>(Rules.ToArray());
+
+    Task<CategorizationRule?> ICategorizationRuleRepository.GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
+        Task.FromResult(Rules.FirstOrDefault(rule => rule.Id == id));
+
+    Task ICategorizationRuleRepository.AddAsync(CategorizationRule rule, CancellationToken cancellationToken)
+    {
+        Rules.Add(rule);
+        return Task.CompletedTask;
+    }
+
+    Task<IReadOnlyList<RuleMatchMetric>> IRuleMatchMetricRepository.ListAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<RuleMatchMetric>>(RuleMatchMetrics.ToArray());
+
+    Task<RuleMatchMetric?> IRuleMatchMetricRepository.GetAsync(
+        Guid ruleId,
+        string period,
+        CancellationToken cancellationToken) =>
+        Task.FromResult(RuleMatchMetrics.FirstOrDefault(metric => metric.RuleId == ruleId && metric.Period == period));
+
+    Task IRuleMatchMetricRepository.AddAsync(RuleMatchMetric metric, CancellationToken cancellationToken)
+    {
+        RuleMatchMetrics.Add(metric);
+        return Task.CompletedTask;
+    }
+
     Task IUnitOfWork.SaveChangesAsync(CancellationToken cancellationToken)
     {
         SaveCount++;
@@ -200,5 +250,8 @@ internal sealed class FakeStore :
         Transactions.RemoveAll(transaction => transaction.LedgerId == ledger.Id);
         Members.RemoveAll(member => member.LedgerId == ledger.Id);
         Shares.RemoveAll(share => share.LedgerId == ledger.Id);
+        RecurringPlans.RemoveAll(plan => plan.LedgerId == ledger.Id);
+        RuleMatchMetrics.RemoveAll(metric => metric.LedgerId == ledger.Id);
+        Rules.RemoveAll(rule => rule.LedgerId == ledger.Id);
     }
 }
