@@ -33,7 +33,10 @@ public interface IPdfImportService
         byte[] pdfBytes,
         CancellationToken cancellationToken);
 
-    Task<OperationResult> ConfirmAsync(Guid previewId, CancellationToken cancellationToken);
+    Task<OperationResult> ConfirmAsync(
+        Guid previewId,
+        IReadOnlyList<ExtractedTransactionDto> rows,
+        CancellationToken cancellationToken);
 }
 
 public interface IUpdateStatusService

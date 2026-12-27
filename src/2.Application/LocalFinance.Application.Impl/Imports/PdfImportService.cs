@@ -24,6 +24,7 @@ public sealed class PdfImportService(
     CategorizationRuleApplier ruleApplier) : IPdfImportService
 {
     private const int MaxPdfBytes = 20 * 1024 * 1024;
+    private const int MaxImportRows = 5000;
 
     public async Task<OperationResult<PdfImportPreviewDto>> PreviewAsync(
         Guid accountId,
@@ -109,8 +110,17 @@ public sealed class PdfImportService(
             rows));
     }
 
-    public async Task<OperationResult> ConfirmAsync(Guid previewId, CancellationToken cancellationToken)
+    public async Task<OperationResult> ConfirmAsync(
+        Guid previewId,
+        IReadOnlyList<ExtractedTransactionDto> rows,
+        CancellationToken cancellationToken)
     {
+        var rowError = ValidateRows(rows);
+        if (rowError is not null)
+        {
+            return OperationResult.Failure(rowError);
+        }
+
         if (!previewStore.TryTake(previewId, out var preview))
         {
             return OperationResult.Failure("import_preview_not_found", "La previsualizacion ha caducado. Vuelve a subir el PDF.");
@@ -121,10 +131,10 @@ public sealed class PdfImportService(
             preview.AccountId,
             preview.InstitutionId,
             preview.SourceSha256,
-            preview.Transactions.Count,
+            rows.Count,
             DateTimeOffset.UtcNow);
 
-        var importedTransactions = preview.Transactions
+        var importedTransactions = rows
             .Select(row => Transaction.CreateImported(
                 preview.LedgerId,
                 preview.AccountId,
@@ -152,6 +162,31 @@ public sealed class PdfImportService(
     {
         var header = Encoding.ASCII.GetBytes("%PDF-");
         return bytes.Length >= header.Length && bytes.AsSpan(0, header.Length).SequenceEqual(header);
+    }
+
+    private static OperationError? ValidateRows(IReadOnlyList<ExtractedTransactionDto>? rows)
+    {
+        if (rows is null || rows.Count == 0)
+        {
+            return new OperationError("import_rows_required", "La importacion necesita al menos un movimiento.");
+        }
+
+        if (rows.Count > MaxImportRows)
+        {
+            return new OperationError("import_rows_invalid", "La importacion tiene demasiados movimientos.");
+        }
+
+        foreach (var row in rows)
+        {
+            if (row.Date == default
+                || string.IsNullOrWhiteSpace(row.Description)
+                || row.AmountCents == 0)
+            {
+                return new OperationError("import_row_invalid", "Revisa las fechas, conceptos e importes antes de confirmar.");
+            }
+        }
+
+        return null;
     }
 
     private static string Truncate(string value, int maxLength)

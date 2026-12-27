@@ -6,7 +6,7 @@ Local Finance es una aplicación para Windows que organiza movimientos, cuentas,
 
 El repositorio es público y contiene solo código, documentación y fixtures sintéticos. El código es agnóstico de banco: el nombre de la institución es una etiqueta del usuario, no código versionado. La extracción de PDFs es automática y no usa plantillas.
 
-**Estado:** F0, F1a, F1b, F2, F3a y F3b implementados en esta rama: perfiles Personal/Demo, ledgers, conjunta con porcentaje editable, cuentas, instituciones, categorías, movimientos manuales, dashboard con gastos por categoría, backup cifrado y restauración, worker PDF automático sin plantillas, importación con revisión, aviso mensual de actualización, recomendaciones de categorías, planes recurrentes con conciliación y reglas de categorización con métrica de acierto.
+**Estado:** F0, F1a, F1b, F2, F3a, F3b y F4 implementados en esta rama: perfiles Personal/Demo, ledgers, conjunta con porcentaje editable, cuentas, instituciones, categorías, movimientos manuales, dashboard con gastos por categoría, backup cifrado y restauración, worker PDF automático sin plantillas, extracción con staging editable y corrección manual, importación con revisión, aviso mensual de actualización, recomendaciones de categorías, planes recurrentes con conciliación y reglas de categorización con métrica de acierto. Pendiente F5: cierre de MVP.
 
 ## Decisiones clave
 
@@ -56,6 +56,8 @@ El usuario ve perfiles/ledgers; la base separa por `Ledger`. Así la conjunta no
 ## Worker PDF
 
 La app habla con el worker por **stdin/stdout**: le envía los bytes del PDF y el worker devuelve un JSON genérico de texto/bloques/tablas. No hay HTTP, ni archivo persistente, ni acceso a SQLite. El worker se separa para que un PDF corrupto o malicioso no pueda tumbar la app ni tocar los datos; trabaja sin red y con límites de tiempo y memoria.
+
+La extracción reconoce cabeceras y columnas de forma genérica, varios formatos de fecha e importe y un staging editable donde puedes corregir, quitar o añadir movimientos antes de confirmar. El PDF se descarta siempre y nunca se guarda.
 
 No es una obligación del lenguaje: es una decisión de aislamiento. El coste es un proyecto adicional y un contrato que mantener.
 
