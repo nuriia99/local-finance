@@ -43,3 +43,54 @@
         <button type="submit">Crear categoria</button>
     </form>
 </section>
+
+@if (Model.SuggestionError is not null)
+{
+    <section>
+        <h3>Categorias recomendadas</h3>
+        <p class="error">@Model.SuggestionError</p>
+    </section>
+}
+
+@if (Model.Suggestions.Count > 0)
+{
+    <section>
+        <h3>Categorias recomendadas</h3>
+        <p>Basadas en los conceptos e importes de movimientos recientes. Nada se crea ni asigna sin confirmacion.</p>
+        @foreach (var suggestion in Model.Suggestions)
+        {
+            <div class="card">
+                <h4>@suggestion.Name <small>(@suggestion.LedgerName)</small></h4>
+                <p>@suggestion.Reason Total: <strong>@($"{suggestion.TotalAmountCents / 100m:N2} €")</strong></p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Concepto</th>
+                            <th>Importe</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var sample in suggestion.Samples)
+                        {
+                            <tr>
+                                <td>@sample.Date</td>
+                                <td>@sample.Description</td>
+                                <td>@($"{sample.AmountCents / 100m:N2} €")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                <form method="post" asp-controller="Categories" asp-action="AcceptSuggestion" style="margin-top:.75rem;">
+                    <input type="hidden" name="LedgerId" value="@suggestion.LedgerId" />
+                    <input type="hidden" name="Name" value="@suggestion.Name" />
+                    @foreach (var sample in suggestion.Samples)
+                    {
+                        <input type="hidden" name="TransactionIds" value="@sample.TransactionId" />
+                    }
+                    <button type="submit">Crear categoria y asignar</button>
+                </form>
+            </div>
+        }
+    </section>
+}

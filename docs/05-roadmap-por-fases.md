@@ -69,21 +69,27 @@
 
 **Criterio de salida:** un PDF de prueba se procesa automáticamente sin plantilla, se revisa y aparece en la cuenta correcta sin guardar el PDF; la UI muestra qué instituciones están pendientes este mes y el aviso mensual.
 
-## F3 — Dashboard completo y recurrentes
+## F3a — Dashboard por categoría y recomendaciones de categorías
 
-**Objetivo:** que el dashboard responda a las preguntas de gasto y recurrencia.
+**Objetivo:** completar el desglose de gastos y proponer categorías útiles.
 
-- Dashboard por ledger y combinado de ledgers reales.
-- Gastos por categoría; gastos de conjunta repartidos según el porcentaje vigente de cada miembro seleccionado.
-- Tarjeta de saldo de conjunta y parte de cada miembro.
+- Dashboard con gastos por categoría, incluyendo la parte de conjuntas según porcentaje vigente.
+- Recomendación local de categorías a partir de conceptos e importes de los últimos movimientos, con movimientos de ejemplo.
+- El usuario acepta la sugerencia, se crea la categoría y se asignan los movimientos de ejemplo; nunca automático.
+- Aportaciones a inversión como gasto normal con categoría `Inversión`; sin seguimiento de cartera.
+
+**Criterio de salida:** el dashboard muestra gastos por categoría sin doble conteo y la app propone categorías con ejemplos sin crear nada sin confirmación.
+
+## F3b — Recurrentes y reglas de categorización
+
+**Objetivo:** detectar y gestionar gastos recurrentes y reglas.
+
 - Planes recurrentes manuales de gasto, ingreso y transferencia; conciliación con movimientos.
 - El gasto recurrente de una conjunta es el gasto real de la conjunta, no la aportación.
 - Detección de candidatos recurrentes: (mismo concepto + importe similar) o (concepto similar + mismo importe), 3 ocurrencias, 25–35 días, solo gastos, misma cuenta, excluyendo transferencias y aportaciones; confirmación del usuario, nunca alta automática.
-- Recomendación local de categorías a partir de conceptos e importes de los últimos movimientos, con movimientos de ejemplo; el usuario acepta, renombra o descarta.
-- Métrica de acierto de reglas de categorización.
-- Aportaciones a inversión como gasto normal con categoría `Inversión`; sin seguimiento de cartera.
+- Reglas de categorización y métrica de acierto.
 
-**Criterio de salida:** se distinguen gastos personales, gastos de conjunta según porcentaje vigente, aportaciones y compromisos recurrentes sin doble conteo; las aportaciones a inversión aparecen como gasto de categoría `Inversión`; la app propone categorías con ejemplos y no crea nada sin confirmación.
+**Criterio de salida:** se distinguen compromisos recurrentes sin doble conteo y las reglas de categorización tienen métrica.
 
 ## F4 — Mejoras de extracción automática y validación de institución
 

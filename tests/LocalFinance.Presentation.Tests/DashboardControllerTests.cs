@@ -21,7 +21,7 @@ public sealed class DashboardControllerTests
     {
         var real = new ProfileDto(Guid.NewGuid(), "Personal", ProfileKind.Real);
         var demo = new ProfileDto(Guid.NewGuid(), "Demo", ProfileKind.Demo);
-        var dashboard = new DashboardDto([new DashboardProfileDto(real.Id, real.Name)], 100, 0, 100, 0, []);
+        var dashboard = new DashboardDto([new DashboardProfileDto(real.Id, real.Name)], 100, 0, 100, 0, [], []);
         var controller = new DashboardController(
             new DashboardServiceStub(dashboard),
             new ProfileServiceStub([real, demo]),

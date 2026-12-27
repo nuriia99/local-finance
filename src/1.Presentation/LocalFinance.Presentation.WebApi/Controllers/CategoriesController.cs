@@ -1,5 +1,6 @@
 using LocalFinance.Application.Contracts.Finance;
 using LocalFinance.Application.Contracts.Ledgers;
+using LocalFinance.Application.Contracts.Suggestions;
 using LocalFinance.Presentation.WebApi.Extensions;
 using LocalFinance.Presentation.WebApi.ViewModels;
 
@@ -9,7 +10,8 @@ namespace LocalFinance.Presentation.WebApi.Controllers;
 
 public sealed class CategoriesController(
     ICategoryService categoryService,
-    ILedgerService ledgerService) : Controller
+    ILedgerService ledgerService,
+    ICategorySuggestionService suggestionService) : Controller
 {
     [HttpGet("/categories")]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
@@ -17,6 +19,7 @@ public sealed class CategoriesController(
         var categories = await categoryService.ListAsync(cancellationToken);
         var ledgers = await ledgerService.ListAsync(cancellationToken);
         var ledgerNames = ledgers.ToDictionary(ledger => ledger.Id, ledger => ledger.Name);
+        var suggestions = await suggestionService.ListAsync(DateOnly.FromDateTime(DateTime.Today), cancellationToken);
 
         var model = new CategoriesViewModel
         {
@@ -25,7 +28,9 @@ public sealed class CategoriesController(
                 Category = category,
                 LedgerName = ledgerNames.GetValueOrDefault(category.LedgerId) ?? "Desconocido"
             }).ToArray(),
-            Ledgers = ledgers
+            Ledgers = ledgers,
+            Suggestions = suggestions.IsSuccess ? suggestions.Value! : [],
+            SuggestionError = suggestions.Error?.Message
         };
         return View(model);
     }
@@ -38,5 +43,16 @@ public sealed class CategoriesController(
     {
         var result = await categoryService.CreateAsync(ledgerId, name, cancellationToken);
         return this.RedirectWithResult(nameof(Index), result, "Categoria creada.");
+    }
+
+    [HttpPost("/categories/suggestions/accept")]
+    public async Task<IActionResult> AcceptSuggestion(
+        [FromForm] Guid ledgerId,
+        [FromForm] string name,
+        [FromForm] Guid[] transactionIds,
+        CancellationToken cancellationToken)
+    {
+        var result = await suggestionService.AcceptAsync(ledgerId, name, transactionIds, cancellationToken);
+        return this.RedirectWithResult(nameof(Index), result, "Categoria creada y movimientos asignados.");
     }
 }

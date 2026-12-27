@@ -1,6 +1,7 @@
 using LocalFinance.Application.Contracts.Dashboard;
 using LocalFinance.Application.Impl.Dashboard.Mappers;
 using LocalFinance.Domain.Accounts;
+using LocalFinance.Domain.Categories;
 using LocalFinance.Domain.Ledgers;
 using LocalFinance.Domain.Profiles;
 using LocalFinance.Domain.Transactions;
@@ -17,6 +18,7 @@ internal static class DashboardReportCalculator
         IReadOnlyList<Transaction> transactions,
         IReadOnlyList<JointMember> jointMembers,
         IReadOnlyList<JointShare> jointShares,
+        IReadOnlyList<Category> categories,
         DateOnly today)
     {
         var context = DashboardReportContextMapper.Map(
@@ -27,16 +29,19 @@ internal static class DashboardReportCalculator
             transactions,
             jointMembers,
             jointShares,
+            categories,
             today);
 
         var personal = CalculatePersonal(context);
         var joint = CalculateJoints(context);
+        var categoriesReport = DashboardCategoryCalculator.Calculate(context, personal.LedgerIds);
 
         return DashboardResponseMapper.MapDashboard(
             selectedProfiles,
             personal.Balance,
             joint.ShareBalance,
             personal.Expenses + joint.Expenses,
+            categoriesReport,
             joint.Joints);
     }
 
@@ -55,7 +60,7 @@ internal static class DashboardReportCalculator
                 && IsCurrentMonthExpense(transaction, context.Today))
             .Sum(transaction => -transaction.AmountCents);
 
-        return new PersonalSummary(balance, expenses);
+        return new PersonalSummary(balance, expenses, personalLedgerIds);
     }
 
     private static JointSummary CalculateJoints(DashboardReportContext context)
@@ -139,7 +144,7 @@ internal static class DashboardReportCalculator
         && transaction.Date.Year == today.Year
         && transaction.Date.Month == today.Month;
 
-    private sealed record PersonalSummary(long Balance, long Expenses);
+    private sealed record PersonalSummary(long Balance, long Expenses, HashSet<Guid> LedgerIds);
 
     private sealed record JointSummary(long ShareBalance, long Expenses, IReadOnlyList<DashboardJointDto> Joints);
 

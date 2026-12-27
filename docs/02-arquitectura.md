@@ -291,7 +291,7 @@ Aplica la estructura obligatoria de AGENTS:
 | Worker PDF | Más packaging y superficie de IPC | Proceso separado, sin red, límites, JSON validado |
 | Extracción automática | Un formato raro puede no detectarse bien | Motor de cabeceras/patrones + staging con corrección; si falla, queda para revisión |
 | Sin OCR | Un PDF escaneado no se podrá importar | Se rechaza con error claro; OCR queda fuera del MVP y se añade si aparece un extracto escaneado |
-| Recomendación de categorías | Sugerencia pobre o incorrecta | Motor local explicable + ejemplos de movimientos; siempre confirma el usuario |
+| Recomendación de categorías | Sugerencia pobre o incorrecta | LLM local en loopback + validación de IDs/ledger + ejemplos de movimientos; siempre confirma el usuario |
 | Solo unit tests | EF/SQLite, certificado, worker y backup sin cobertura real | Infraestructura fina; smoke manual documentado |
 | Repo público | Exposición de código y superficie de ataque | `pr-security`, `.gitignore`, sin datos/nombres de bancos |
 | Escaneo de puertas traseras | Falso negativo o falso positivo | Lista de APIs peligrosas + revisión humana; cualquier excepción se justifica en un PR revisado |

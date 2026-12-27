@@ -18,12 +18,15 @@ public sealed record DashboardJointDto(
     long TotalBalanceCents,
     IReadOnlyList<DashboardJointMemberDto> Members);
 
+public sealed record DashboardCategoryDto(string Name, long ExpensesCents);
+
 public sealed record DashboardDto(
     IReadOnlyList<DashboardProfileDto> SelectedProfiles,
     long PersonalBalanceCents,
     long JointShareCents,
     long NetWorthCents,
     long CurrentMonthExpensesCents,
+    IReadOnlyList<DashboardCategoryDto> Categories,
     IReadOnlyList<DashboardJointDto> Joints);
 
 public interface IDashboardService
