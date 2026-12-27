@@ -1,5 +1,6 @@
 using LocalFinance.Application.Contracts.Backup;
 using LocalFinance.Application.Contracts.Pdf;
+using LocalFinance.Application.Contracts.Storage;
 using LocalFinance.Application.Contracts.Suggestions;
 using LocalFinance.Domain.RepositoryContracts;
 using LocalFinance.Infrastructure.Impl.Backup;
@@ -62,6 +63,7 @@ public static class DependencyInjection
         services.AddScoped<ICategorizationRuleRepository, CategorizationRuleRepository>();
         services.AddScoped<IRuleMatchMetricRepository, RuleMatchMetricRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<IStorageLimitService, StorageLimitService>();
         services.AddScoped<IBackupService>(provider =>
         {
             var storage = provider.GetRequiredService<IOptions<LocalStorageOptions>>().Value;
@@ -72,6 +74,7 @@ public static class DependencyInjection
                 new BackupStateStore(paths),
                 new BackupKeyStore(paths),
                 new SqliteBackupDatabase(paths),
+                provider.GetRequiredService<IStorageLimitService>(),
                 provider.GetRequiredService<ILogger<BackupService>>());
         });
         services.AddScoped<IPdfLayoutExtractor, PdfWorkerLayoutExtractor>();

@@ -1,0 +1,13 @@
+@{
+    ViewData["Title"] = "Exportar datos";
+}
+
+<section>
+    <h2>Exportar datos</h2>
+    <p>Las exportaciones se guardan en la carpeta de descargas que elijas desde el navegador. No se cifran y contienen datos financieros: guardalas fuera del repositorio y borralas cuando ya no las necesites.</p>
+    <p>El JSON incluye todos los datos de la app (sin PDFs). El CSV incluye solo movimientos con fecha, ledger, cuenta, concepto, importe, tipo y categoria.</p>
+    <div class="actions">
+        <a class="button" asp-controller="Export" asp-action="Json">Descargar JSON completo</a>
+        <a class="button" asp-controller="Export" asp-action="Csv">Descargar CSV de movimientos</a>
+    </div>
+</section>

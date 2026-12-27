@@ -3,6 +3,7 @@ using System.Text;
 
 using LocalFinance.Application.Contracts.Imports;
 using LocalFinance.Application.Contracts.Pdf;
+using LocalFinance.Application.Contracts.Storage;
 using LocalFinance.Domain.RepositoryContracts;
 using LocalFinance.XCutting;
 
@@ -14,7 +15,8 @@ public sealed class PdfImportPreviewer(
     IImportBatchRepository importBatches,
     IPdfLayoutExtractor layoutExtractor,
     IPdfStatementExtractor statementExtractor,
-    ImportPreviewStore previewStore)
+    ImportPreviewStore previewStore,
+    IStorageLimitService storageLimit)
 {
     private const int MaxPdfBytes = 20 * 1024 * 1024;
 
@@ -28,6 +30,12 @@ public sealed class PdfImportPreviewer(
         if (fileError is not null)
         {
             return OperationResult<PdfImportPreviewDto>.Failure(fileError);
+        }
+
+        var storageResult = await storageLimit.EnsureCanWriteAsync(cancellationToken);
+        if (storageResult.IsFailure)
+        {
+            return OperationResult<PdfImportPreviewDto>.Failure(storageResult.Error!);
         }
 
         var account = await accounts.GetByIdAsync(accountId, cancellationToken);

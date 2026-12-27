@@ -5,6 +5,7 @@ using LocalFinance.Application.Contracts.Imports;
 using LocalFinance.Application.Contracts.Ledgers;
 using LocalFinance.Application.Contracts.Profiles;
 using LocalFinance.Application.Contracts.Recurring;
+using LocalFinance.Application.Contracts.Storage;
 using LocalFinance.Domain.Profiles;
 using LocalFinance.Presentation.WebApi.Controllers;
 using LocalFinance.Presentation.WebApi.ViewModels;
@@ -29,7 +30,8 @@ public sealed class DashboardControllerTests
             new ProfileServiceStub([real, demo]),
             new UpdateStatusServiceStub(),
             new RecurringPlanServiceStub(),
-            new LedgerServiceStub());
+            new LedgerServiceStub(),
+            new StorageLimitServiceStub());
 
         var result = await controller.Index(null, CancellationToken.None);
 
@@ -56,7 +58,8 @@ public sealed class DashboardControllerTests
             new LedgerServiceStub([
                 new LedgerDto(realLedgerId, LocalFinance.Domain.Ledgers.LedgerKind.Personal, "Personal", real.Id, real.Name),
                 new LedgerDto(demoLedgerId, LocalFinance.Domain.Ledgers.LedgerKind.Demo, "Demo", demo.Id, demo.Name)
-            ]));
+            ]),
+            new StorageLimitServiceStub());
 
         var result = await controller.Index(null, CancellationToken.None);
 
@@ -74,7 +77,8 @@ public sealed class DashboardControllerTests
             new ProfileServiceStub([real]),
             new UpdateStatusServiceStub(),
             new RecurringPlanServiceStub(),
-            new LedgerServiceStub());
+            new LedgerServiceStub(),
+            new StorageLimitServiceStub());
 
         var result = await controller.Index([real.Id], CancellationToken.None);
 
@@ -82,6 +86,18 @@ public sealed class DashboardControllerTests
             .Should().BeOfType<DashboardViewModel>().Subject;
         model.Dashboard.Should().BeNull();
         model.Error.Should().Be("Selecciona un perfil.");
+    }
+
+    private sealed class StorageLimitServiceStub : IStorageLimitService
+    {
+        public Task<StorageUsageDto> GetUsageAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(StorageUsage(usedBytes: 0));
+
+        public Task<OperationResult> EnsureCanWriteAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(OperationResult.Success());
+
+        private static StorageUsageDto StorageUsage(long usedBytes) =>
+            new(usedBytes, 5L * 1024 * 1024 * 1024, 0, false, false);
     }
 
     private sealed class UpdateStatusServiceStub : IUpdateStatusService

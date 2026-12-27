@@ -224,7 +224,7 @@ Ejemplo 40/60: si el porcentaje vigente de «yo» es 40 %, un gasto nuevo de 350
 14. El PDF no se persiste: no hay ruta, nombre de archivo ni blob en la BD. Solo hash y metadatos de importación.
 15. No se persiste ninguna plantilla de extracción: el motor automático trabaja con el layout del PDF y el staging se revisa por importación. El código no contiene nombres ni reglas de bancos concretos.
 16. `ImportBatch.InstitutionId` debe coincidir con la institución de la cuenta y se usa para calcular última actualización y pendientes.
-17. El borrado físico de un perfil real elimina todos sus datos relacionados: ledgers personales, cuentas, movimientos, importaciones, categorías, reglas y planes recurrentes. Si el perfil es miembro de una conjunta, el borrado se bloquea hasta definir si se borra la conjunta o se quita primero al miembro. Pendiente esa regla.
+17. El borrado físico de un perfil real elimina todos sus datos relacionados: ledgers personales, cuentas, movimientos, importaciones, categorías, reglas y planes recurrentes. Si el perfil es miembro de una conjunta, el borrado se bloquea hasta resolver la conjunta.
 18. Para cada conjunta y fecha, los porcentajes de sus dos miembros deben existir y sumar exactamente 10000 basis points. Un miembro debe tener entre 1 y 9999.
 19. Un cambio de porcentaje se registra como nuevo `JointShare` con `ValidFrom` igual a hoy o una fecha futura; no se modifica el histórico anterior ni se permiten fechas pasadas.
 20. El reset del perfil demo elimina sus datos y los vuelve a sembrar desde cero; no afecta a ledgers reales.
@@ -254,21 +254,26 @@ La huella de deduplicación de movimientos se decidirá con la extracción autom
 - **Si `DataVersion` no cambió desde el último backup válido, no se crea copia.** El estado de la última copia se guarda fuera de la BD. `DataVersion` se incrementa con triggers de SQLite en cada escritura de datos.
 - Frecuencia: al arrancar si la última copia tiene más de 24 h, tras importación con límite de una por hora, y manual; siempre con la comprobación de cambios.
 - Retención: 7 diarios / 4 semanales / 12 mensuales.
-- Cifrado y clave: AES-256-GCM con clave maestra aleatoria protegida con DPAPI y frase de recuperación offline. El detalle está en `02-arquitectura.md`.
+- Cifrado y clave: AES-256-GCM con clave maestra aleatoria protegida con DPAPI; sin frase de recuperación offline (si se pierde el perfil de Windows, el backup no se puede descifrar). El detalle está en `02-arquitectura.md`.
 - Restauración: se descifra, se valida y se sustituye la BD con la app en estado seguro; se conserva la BD actual como `.pre-restore` hasta confirmar. Prueba manual mensual.
 - El backup no es el repositorio: los datos de usuario nunca se suben a GitHub.
 
 ## 8. Límite de 5 GB
 
-- La app mide el tamaño de la base, backups locales, logs y temporales.
-- Al acercarse al límite, avisa y bloquea nuevas importaciones o exige limpiar logs/backups/histórico.
+- La app mide el tamaño del directorio de datos: base SQLite, backups, claves, estado y temporales.
+- Al llegar al 90 % avisa en dashboard y backup; al alcanzar el 100 % bloquea nuevas importaciones PDF y backups nuevos hasta liberar espacio.
 - No hay PDFs almacenados que consuman cuota.
 - La base y los backups viven fuera del repo.
 
-## 9. Puntos abiertos del modelo
+## 9. Exportación y borrado
 
-- ¿Qué pasa si se borra un perfil que pertenece a una conjunta: se bloquea o se borra también la conjunta?
+- **Exportación JSON completa** de todos los datos de la app sin PDFs: perfiles, ledgers, conjuntas y porcentajes, instituciones, cuentas, categorías, movimientos, lotes de importación, planes recurrentes, reglas y métricas.
+- **Exportación CSV de movimientos** con fecha, ledger, cuenta, concepto, importe, tipo y categoría.
+- Las exportaciones se descargan desde el navegador a la carpeta que elija el usuario, no se cifran y nunca se versionan en el repo.
+- El borrado de perfil real elimina sus datos; si pertenece a una conjunta, se bloquea.
+
+## 10. Puntos abiertos del modelo
+
 - ¿Qué categorías por defecto además de `Inversión`?
-- ¿Qué debe incluir la exportación/borrado?
 - ¿Se confirma que todos los PDFs tendrán capa de texto? Sin OCR, un PDF escaneado se rechaza.
 - ¿Se permite más de dos miembros en una conjunta en el futuro?

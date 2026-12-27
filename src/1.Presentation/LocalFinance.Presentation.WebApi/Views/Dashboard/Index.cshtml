@@ -11,7 +11,7 @@
             @foreach (var profile in Model.Profiles)
             {
                 var isChecked = Model.SelectedProfileIds.Contains(profile.Id);
-                <label style="display:inline-flex;flex-direction:row;gap:.35rem;margin-right:1rem;">
+                <label class="profile-option">
                     <input type="checkbox" name="profileIds" value="@profile.Id" checked="@isChecked" />
                     @profile.Name @(profile.Kind == ProfileKind.Demo ? "(demo)" : string.Empty)
                 </label>
@@ -31,6 +31,15 @@
     <p class="error">
         Tienes que actualizar los datos: @Model.UpdateStatus.PendingInstitutions.Count instituciones pendientes.
         <a asp-controller="Updates" asp-action="Index">Ver actualizaciones</a>
+    </p>
+}
+
+@if (Model.StorageUsage is { IsWarning: true } storageUsage)
+{
+    <p class="@(storageUsage.IsBlocked ? "error" : "warning")">
+        @(storageUsage.IsBlocked
+            ? "Limite de 5 GB alcanzado: no se pueden importar PDFs ni crear backups."
+            : $"Uso de disco alto: {storageUsage.UsedBytes / (1024m * 1024m):N0} MB de {storageUsage.LimitBytes / (1024m * 1024m):N0} MB ({storageUsage.UsedPercent} %).")
     </p>
 }
 

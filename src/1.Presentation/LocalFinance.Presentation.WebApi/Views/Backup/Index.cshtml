@@ -6,6 +6,14 @@
 <section>
     <h2>Backup</h2>
     <p>Se copia toda la base SQLite cifrada. Los PDFs no se guardan y no entran en el backup.</p>
+    @if (Model.StorageUsage is { IsWarning: true } storageUsage)
+    {
+        <p class="@(storageUsage.IsBlocked ? "error" : "warning")">
+            @(storageUsage.IsBlocked
+                ? "Limite de 5 GB alcanzado: no se pueden crear backups nuevos."
+                : $"Uso de disco alto: {storageUsage.UsedBytes / (1024m * 1024m):N0} MB de {storageUsage.LimitBytes / (1024m * 1024m):N0} MB ({storageUsage.UsedPercent} %).")
+        </p>
+    }
     <div class="metrics">
         <div class="metric">
             <span>Version de datos</span>
@@ -19,8 +27,15 @@
             <span>Cambios sin copiar</span>
             <strong>@(Model.Status.HasChanges ? "Si" : "No")</strong>
         </div>
+        @if (Model.StorageUsage is { } usage)
+        {
+            <div class="metric">
+                <span>Uso de disco</span>
+                <strong>@($"{usage.UsedBytes / (1024m * 1024m):N0} / {usage.LimitBytes / (1024m * 1024m):N0} MB")</strong>
+            </div>
+        }
     </div>
-    <form method="post" asp-controller="Backup" asp-action="Create" style="margin-top:1rem;">
+    <form method="post" asp-controller="Backup" asp-action="Create" class="top-gap">
         <button type="submit">Crear backup ahora</button>
     </form>
 </section>

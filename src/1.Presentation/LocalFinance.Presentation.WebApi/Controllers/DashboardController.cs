@@ -3,6 +3,7 @@ using LocalFinance.Application.Contracts.Imports;
 using LocalFinance.Application.Contracts.Ledgers;
 using LocalFinance.Application.Contracts.Profiles;
 using LocalFinance.Application.Contracts.Recurring;
+using LocalFinance.Application.Contracts.Storage;
 using LocalFinance.Domain.Ledgers;
 using LocalFinance.Domain.Profiles;
 using LocalFinance.Presentation.WebApi.ViewModels;
@@ -16,7 +17,8 @@ public sealed class DashboardController(
     IProfileService profileService,
     IUpdateStatusService updateStatusService,
     IRecurringPlanService recurringPlanService,
-    ILedgerService ledgerService) : Controller
+    ILedgerService ledgerService,
+    IStorageLimitService storageLimitService) : Controller
 {
     [HttpGet("/")]
     public async Task<IActionResult> Index([FromQuery] Guid[]? profileIds, CancellationToken cancellationToken)
@@ -31,6 +33,7 @@ public sealed class DashboardController(
         var updateStatus = await updateStatusService.GetStatusAsync(today, cancellationToken);
         var recurringPlans = await recurringPlanService.ListAsync(cancellationToken);
         var ledgers = await ledgerService.ListAsync(cancellationToken);
+        var storageUsage = await storageLimitService.GetUsageAsync(cancellationToken);
 
         var model = new DashboardViewModel
         {
@@ -39,6 +42,7 @@ public sealed class DashboardController(
             Dashboard = result.IsSuccess ? result.Value : null,
             UpdateStatus = updateStatus,
             RecurringPlans = FilterRecurringPlans(recurringPlans, ledgers, profiles, selected),
+            StorageUsage = storageUsage,
             Error = result.Error?.Message
         };
 

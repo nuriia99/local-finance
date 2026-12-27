@@ -6,7 +6,7 @@ Local Finance es una aplicación para Windows que organiza movimientos, cuentas,
 
 El repositorio es público y contiene solo código, documentación y fixtures sintéticos. El código es agnóstico de banco: el nombre de la institución es una etiqueta del usuario, no código versionado. La extracción de PDFs es automática y no usa plantillas.
 
-**Estado:** F0, F1a, F1b, F2, F3a, F3b y F4 implementados en esta rama: perfiles Personal/Demo, ledgers, conjunta con porcentaje editable, cuentas, instituciones, categorías, movimientos manuales, dashboard con gastos por categoría, backup cifrado y restauración, worker PDF automático sin plantillas, extracción con staging editable y corrección manual, importación con revisión, aviso mensual de actualización, recomendaciones de categorías, planes recurrentes con conciliación y reglas de categorización con métrica de acierto. Pendiente F5: cierre de MVP.
+**Estado:** F0, F1a, F1b, F2, F3a, F3b, F4 y F5 implementados: perfiles Personal/Demo, ledgers, conjunta con porcentaje editable, cuentas, instituciones, categorías, movimientos manuales, dashboard con gastos por categoría, backup cifrado y restauración, worker PDF automático sin plantillas, extracción con staging editable y corrección manual, importación con revisión, aviso mensual de actualización, recomendaciones de categorías, planes recurrentes con conciliación, reglas de categorización con métrica de acierto, exportación JSON/CSV, límite de 5 GB y hardening local.
 
 ## Decisiones clave
 
@@ -27,7 +27,9 @@ El repositorio es público y contiene solo código, documentación y fixtures si
 | PDFs | Extracción automática solo con capa de texto; sin OCR en el MVP; se leen al subirlos y se descartan, sin guardar en BD ni disco |
 | Actualización | Cadencia mensual fija; aviso «tienes que actualizar los datos» si hay instituciones pendientes |
 | Backup | Base SQLite completa, cifrada; solo si cambia; 7 diarios / 4 semanales / 12 mensuales; restauración probada mensualmente |
-| Límite | 5 GB de datos de la app, incluyendo backups |
+| Límite | 5 GB de datos de la app, incluyendo backups; aviso al 90 % y bloqueo al 100 % |
+| Exportación | JSON completo sin PDFs y CSV de movimientos; descarga desde el navegador, sin cifrar y fuera del repo |
+| Seguridad local | HTTPS loopback, CSP estricta sin `unsafe-inline`, cabeceras de seguridad, antiforgery `SameSite=Strict` y cookies `Secure` |
 | HTTPS | Certificado local de confianza en loopback |
 | Tests | Unitarios y de arquitectura; sin tests de integración |
 | Seguridad PR | Workflow `pr-security` con mini auditoría de archivos/secretos y puertas traseras en cada PR |
@@ -80,6 +82,13 @@ No es una obligación del lenguaje: es una decisión de aislamiento. El coste es
 - Retención: 7 diarios, 4 semanales y 12 mensuales.
 - Restauración documentada y probada manualmente **cada mes**; no entra en tests de integración.
 - Los backups no incluyen PDFs y viven fuera del repositorio.
+
+## Exportación, borrado y límite de 5 GB
+
+- **Exportar datos** (menú `Exportar`) descarga un JSON completo sin PDFs y un CSV de movimientos con fecha, ledger, cuenta, concepto, importe, tipo y categoría. Las descargas no se cifran: el navegador decide dónde guardarlas y deben quedar fuera del repo.
+- **Borrar un perfil real** elimina todos sus datos relacionados. Si pertenece a una conjunta, el borrado se bloquea hasta resolver la conjunta.
+- La app mide el directorio de datos (base, backups, claves y temporales) y avisa al 90 % de 5 GB. Al alcanzar el 100 % se bloquean nuevas importaciones PDF y backups nuevos hasta liberar espacio.
+- El servidor envía CSP estricta sin `unsafe-inline`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, `Cache-Control: no-store` y cookies antiforgery `Secure`, `HttpOnly` y `SameSite=Strict`.
 
 ## Inversiones
 

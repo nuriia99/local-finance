@@ -1,4 +1,5 @@
 using LocalFinance.Application.Contracts.Dashboard;
+using LocalFinance.Application.Contracts.Export;
 using LocalFinance.Application.Contracts.Finance;
 using LocalFinance.Application.Contracts.Imports;
 using LocalFinance.Application.Contracts.Ledgers;
@@ -8,6 +9,7 @@ using LocalFinance.Application.Contracts.Recurring;
 using LocalFinance.Application.Contracts.Rules;
 using LocalFinance.Application.Contracts.Suggestions;
 using LocalFinance.Application.Impl.Dashboard;
+using LocalFinance.Application.Impl.Export;
 using LocalFinance.Application.Impl.Finance;
 using LocalFinance.Application.Impl.Imports;
 using LocalFinance.Application.Impl.Ledgers;
@@ -51,6 +53,8 @@ public static class DependencyInjection
         services.AddScoped<CategorizationRuleApplier>();
         services.AddScoped<ICategorizationRuleService, CategorizationRuleService>();
         services.AddScoped<ITransactionCategoryService, TransactionCategoryService>();
+        services.AddScoped<ExportDataLoader>();
+        services.AddScoped<IExportService, ExportService>();
         return services;
     }
 }

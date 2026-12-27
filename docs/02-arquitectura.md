@@ -301,5 +301,5 @@ Aplica la estructura obligatoria de AGENTS:
 
 1. ¿Qué pasa si se borra un perfil que pertenece a una conjunta?
 2. ¿Qué categorías por defecto queremos además de `Inversión`?
-3. ¿Qué debe incluir la exportación/borrado?
+3. Exportación decidida en F5: JSON completo sin PDFs + CSV de movimientos (descarga sin cifrar fuera del repo).
 4. ¿Confirmas que todos los PDFs de extractos tendrán capa de texto? Si aparece uno escaneado, se rechazará sin OCR.

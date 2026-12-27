@@ -133,7 +133,7 @@
                 }
             </select>
         </label>
-        <label style="flex-direction:row;gap:.5rem;">
+        <label class="checkbox-row">
             <input name="IsJointContribution" type="checkbox" value="true" />
             Aportacion a conjunta
         </label>
@@ -174,7 +174,7 @@
                         }
                     </tbody>
                 </table>
-                <form method="post" asp-controller="Recurring" asp-action="Create" class="stack" style="margin-top:.75rem;">
+                <form method="post" asp-controller="Recurring" asp-action="Create" class="stack top-gap-sm">
                     <input type="hidden" name="LedgerId" value="@candidate.LedgerId" />
                     <input type="hidden" name="Kind" value="@RecurringPlanKind.Expense" />
                     <input type="hidden" name="Name" value="@candidate.Name" />

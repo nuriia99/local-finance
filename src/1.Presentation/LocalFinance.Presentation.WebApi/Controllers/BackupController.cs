@@ -1,4 +1,5 @@
 using LocalFinance.Application.Contracts.Backup;
+using LocalFinance.Application.Contracts.Storage;
 using LocalFinance.Presentation.WebApi.Extensions;
 using LocalFinance.Presentation.WebApi.ViewModels;
 
@@ -6,14 +7,17 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace LocalFinance.Presentation.WebApi.Controllers;
 
-public sealed class BackupController(IBackupService backupService) : Controller
+public sealed class BackupController(
+    IBackupService backupService,
+    IStorageLimitService storageLimitService) : Controller
 {
     [HttpGet("/backup")]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
         var model = new BackupViewModel
         {
-            Status = await backupService.GetStatusAsync(cancellationToken)
+            Status = await backupService.GetStatusAsync(cancellationToken),
+            StorageUsage = await storageLimitService.GetUsageAsync(cancellationToken)
         };
         return View(model);
     }
