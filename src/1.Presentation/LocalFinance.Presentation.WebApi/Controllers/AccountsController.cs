@@ -10,7 +10,7 @@ namespace LocalFinance.Presentation.WebApi.Controllers;
 public sealed class AccountsController(
     IAccountService accountService,
     IInstitutionService institutionService,
-    ILedgerService ledgerService) : LocalFinanceController
+    ILedgerService ledgerService) : Controller
 {
     [HttpGet("/accounts")]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
@@ -46,7 +46,7 @@ public sealed class AccountsController(
         CancellationToken cancellationToken)
     {
         var result = await institutionService.CreateAsync(ledgerId, name, cancellationToken);
-        return RedirectWithResult(nameof(Index), result, "Institucion creada.");
+        return this.RedirectWithResult(nameof(Index), result, "Institucion creada.");
     }
 
     [HttpPost("/accounts/create")]
@@ -62,6 +62,6 @@ public sealed class AccountsController(
             form.Type,
             Money.ToCents(form.OpeningBalance),
             cancellationToken);
-        return RedirectWithResult(nameof(Index), result, "Cuenta creada.");
+        return this.RedirectWithResult(nameof(Index), result, "Cuenta creada.");
     }
 }

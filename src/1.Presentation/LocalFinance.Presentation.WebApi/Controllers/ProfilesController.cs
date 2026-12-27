@@ -1,11 +1,12 @@
 using LocalFinance.Application.Contracts.Profiles;
+using LocalFinance.Presentation.WebApi.Extensions;
 using LocalFinance.Presentation.WebApi.ViewModels;
 
 using Microsoft.AspNetCore.Mvc;
 
 namespace LocalFinance.Presentation.WebApi.Controllers;
 
-public sealed class ProfilesController(IProfileService profileService) : LocalFinanceController
+public sealed class ProfilesController(IProfileService profileService) : Controller
 {
     [HttpGet("/profiles")]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
@@ -23,7 +24,7 @@ public sealed class ProfilesController(IProfileService profileService) : LocalFi
         CancellationToken cancellationToken)
     {
         var result = await profileService.CreateAsync(name, cancellationToken);
-        return RedirectWithResult(nameof(Index), result, "Perfil creado.");
+        return this.RedirectWithResult(nameof(Index), result, "Perfil creado.");
     }
 
     [HttpPost("/profiles/delete")]
@@ -32,13 +33,13 @@ public sealed class ProfilesController(IProfileService profileService) : LocalFi
         CancellationToken cancellationToken)
     {
         var result = await profileService.DeleteAsync(profileId, cancellationToken);
-        return RedirectWithResult(nameof(Index), result, "Perfil eliminado.");
+        return this.RedirectWithResult(nameof(Index), result, "Perfil eliminado.");
     }
 
     [HttpPost("/profiles/demo/reset")]
     public async Task<IActionResult> ResetDemo(CancellationToken cancellationToken)
     {
         var result = await profileService.ResetDemoAsync(cancellationToken);
-        return RedirectWithResult(nameof(Index), result, "Perfil demo reseteado.");
+        return this.RedirectWithResult(nameof(Index), result, "Perfil demo reseteado.");
     }
 }

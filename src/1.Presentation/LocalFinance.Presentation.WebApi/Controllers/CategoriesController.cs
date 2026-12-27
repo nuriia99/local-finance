@@ -1,5 +1,6 @@
 using LocalFinance.Application.Contracts.Finance;
 using LocalFinance.Application.Contracts.Ledgers;
+using LocalFinance.Presentation.WebApi.Extensions;
 using LocalFinance.Presentation.WebApi.ViewModels;
 
 using Microsoft.AspNetCore.Mvc;
@@ -8,7 +9,7 @@ namespace LocalFinance.Presentation.WebApi.Controllers;
 
 public sealed class CategoriesController(
     ICategoryService categoryService,
-    ILedgerService ledgerService) : LocalFinanceController
+    ILedgerService ledgerService) : Controller
 {
     [HttpGet("/categories")]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
@@ -36,6 +37,6 @@ public sealed class CategoriesController(
         CancellationToken cancellationToken)
     {
         var result = await categoryService.CreateAsync(ledgerId, name, cancellationToken);
-        return RedirectWithResult(nameof(Index), result, "Categoria creada.");
+        return this.RedirectWithResult(nameof(Index), result, "Categoria creada.");
     }
 }

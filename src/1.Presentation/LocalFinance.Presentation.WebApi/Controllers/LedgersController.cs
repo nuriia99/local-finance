@@ -2,6 +2,7 @@ using LocalFinance.Application.Contracts.Ledgers;
 using LocalFinance.Application.Contracts.Profiles;
 using LocalFinance.Domain.Ledgers;
 using LocalFinance.Domain.Profiles;
+using LocalFinance.Presentation.WebApi.Extensions;
 using LocalFinance.Presentation.WebApi.ViewModels;
 
 using Microsoft.AspNetCore.Mvc;
@@ -10,7 +11,7 @@ namespace LocalFinance.Presentation.WebApi.Controllers;
 
 public sealed class LedgersController(
     ILedgerService ledgerService,
-    IProfileService profileService) : LocalFinanceController
+    IProfileService profileService) : Controller
 {
     [HttpGet("/ledgers")]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
@@ -51,7 +52,7 @@ public sealed class LedgersController(
             today,
             cancellationToken);
 
-        return RedirectWithResult(nameof(Index), result, "Conjunta creada.");
+        return this.RedirectWithResult(nameof(Index), result, "Conjunta creada.");
     }
 
     [HttpPost("/ledgers/joint/shares")]
@@ -69,6 +70,6 @@ public sealed class LedgersController(
             DateOnly.FromDateTime(DateTime.Today),
             cancellationToken);
 
-        return RedirectWithResult(nameof(Index), result, "Porcentajes actualizados.");
+        return this.RedirectWithResult(nameof(Index), result, "Porcentajes actualizados.");
     }
 }
