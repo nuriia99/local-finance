@@ -4,6 +4,8 @@ using LocalFinance.Domain.Imports;
 using LocalFinance.Domain.Institutions;
 using LocalFinance.Domain.Ledgers;
 using LocalFinance.Domain.Profiles;
+using LocalFinance.Domain.Recurring;
+using LocalFinance.Domain.Rules;
 using LocalFinance.Domain.Transactions;
 
 using Microsoft.EntityFrameworkCore;
@@ -29,6 +31,12 @@ public sealed class LocalFinanceDbContext(DbContextOptions<LocalFinanceDbContext
     public DbSet<Transaction> Transactions => Set<Transaction>();
 
     public DbSet<ImportBatch> ImportBatches => Set<ImportBatch>();
+
+    public DbSet<RecurringPlan> RecurringPlans => Set<RecurringPlan>();
+
+    public DbSet<CategorizationRule> CategorizationRules => Set<CategorizationRule>();
+
+    public DbSet<RuleMatchMetric> RuleMatchMetrics => Set<RuleMatchMetric>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

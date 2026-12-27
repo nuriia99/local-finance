@@ -9,6 +9,7 @@ namespace LocalFinance.Presentation.WebApi.Controllers;
 
 public sealed class TransactionsController(
     ITransactionService transactionService,
+    ITransactionCategoryService transactionCategoryService,
     IAccountService accountService,
     ICategoryService categoryService,
     ILedgerService ledgerService) : Controller
@@ -86,5 +87,15 @@ public sealed class TransactionsController(
             cancellationToken);
 
         return this.RedirectWithResult(nameof(Index), result, "Transferencia registrada.");
+    }
+
+    [HttpPost("/transactions/category")]
+    public async Task<IActionResult> AssignCategory(
+        [FromForm] Guid transactionId,
+        [FromForm] Guid? categoryId,
+        CancellationToken cancellationToken)
+    {
+        var result = await transactionCategoryService.AssignCategoryAsync(transactionId, categoryId, cancellationToken);
+        return this.RedirectWithResult(nameof(Index), result, "Categoria actualizada.");
     }
 }

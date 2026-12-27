@@ -85,7 +85,7 @@ No hay tabla `Bank` con bancos conocidos, ni código de adaptadores, ni plantill
 
 | Entidad | Campos principales | Notas |
 |---|---|---|
-| `Transaction` | `Id`, `LedgerId`, `AccountId`, `ImportBatchId?`, `Date`, `ValueDate?`, `Description`, `AmountCents`, `BalanceCents?`, `Reference?`, `CategoryId?`, `CategorySource`, `Kind`, `TransferId?` | Importe con signo en céntimos |
+| `Transaction` | `Id`, `LedgerId`, `AccountId`, `ImportBatchId?`, `Date`, `ValueDate?`, `Description`, `AmountCents`, `BalanceCents?`, `Reference?`, `CategoryId?`, `CategorySource`, `AppliedRuleId?`, `Kind`, `TransferId?` | Importe con signo en céntimos; `CategorySource` (`None`/`Manual`/`Rule`) permite medir cambios manuales sobre reglas |
 | `Transfer` | `Id`, `Kind` (`Internal`/`JointContribution`), `Date`, `AmountCents`, `Note?`, `RecurringPlanId?` | Agrupa las dos patas del traspaso |
 
 - `Transaction.Kind`: `Normal` o `Transfer`.
@@ -104,6 +104,11 @@ No hay tabla `Bank` con bancos conocidos, ni código de adaptadores, ni plantill
 | `RuleMatchMetric` | `Id`, `LedgerId`, `RuleId`, `Period`, `Matched`, `ManualOverrides` | Métrica de acierto; no implica modelo ML |
 
 Categorías por ledger (confirmado). En el dashboard combinado se agrupa por `SystemKey` si existe y, si no, por nombre. Cada ledger nuevo incluye al menos la categoría por defecto `Inversión` para registrar aportaciones como gasto normal.
+
+- Las reglas activas se evalúan por prioridad ascendente; el patrón se compara sin distinguir mayúsculas ni acentos.
+- Se aplican a movimientos normales sin categoría: al registrar un gasto/ingreso sin categoría, al confirmar una importación PDF y al pulsar «Aplicar reglas».
+- Cada acierto incrementa `MatchCount` y `RuleMatchMetric(Period, Matched)` con periodo `yyyy-MM`; si un movimiento asignado por regla se cambia manualmente, se incrementa `ManualOverrideCount` y `ManualOverrides`.
+- El porcentaje de acierto mostrado es `aciertos / (aciertos + cambios manuales)`.
 
 ### 2.6 Recurrentes
 
@@ -124,6 +129,7 @@ Categorías por ledger (confirmado). En el dashboard combinado se agrupa por `Sy
     - importe similar = diferencia ≤ 10 % del importe mediano de las ocurrencias;
   - se excluyen transferencias, aportaciones a conjunta, devoluciones y movimientos ya vinculados a un plan activo.
 - Los candidatos se muestran con sus ocurrencias y el usuario confirma o descarta; nunca se convierten en plan ni en movimiento automáticamente. Otros periodos (semanal, trimestral, anual) se crean a mano en el MVP.
+- La conciliación de un plan activo busca un movimiento real en la cuenta de origen dentro del mes de `NextDueDate` que cumpla la misma regla de concepto/importe; el plan se muestra como conciliado o pendiente y nunca suma gasto por sí mismo.
 - Una aportación recurrente a conjunta es `RecurringPlan.Kind = Transfer` con `IsJointContribution = true` y origen en el ledger personal del miembro.
 - El **gasto recurrente** de una conjunta es un gasto real de la conjunta; se imputa a cada miembro según su porcentaje vigente en la fecha del gasto.
 - El plan se concilia con movimientos reales manuales o importados. Si no hay importación, el usuario registra el movimiento a mano.

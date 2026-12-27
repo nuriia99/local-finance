@@ -1,6 +1,9 @@
 using LocalFinance.Application.Contracts.Dashboard;
 using LocalFinance.Application.Contracts.Imports;
+using LocalFinance.Application.Contracts.Ledgers;
 using LocalFinance.Application.Contracts.Profiles;
+using LocalFinance.Application.Contracts.Recurring;
+using LocalFinance.Domain.Ledgers;
 using LocalFinance.Domain.Profiles;
 using LocalFinance.Presentation.WebApi.ViewModels;
 
@@ -11,7 +14,9 @@ namespace LocalFinance.Presentation.WebApi.Controllers;
 public sealed class DashboardController(
     IDashboardService dashboardService,
     IProfileService profileService,
-    IUpdateStatusService updateStatusService) : Controller
+    IUpdateStatusService updateStatusService,
+    IRecurringPlanService recurringPlanService,
+    ILedgerService ledgerService) : Controller
 {
     [HttpGet("/")]
     public async Task<IActionResult> Index([FromQuery] Guid[]? profileIds, CancellationToken cancellationToken)
@@ -24,6 +29,8 @@ public sealed class DashboardController(
         var today = DateOnly.FromDateTime(DateTime.Today);
         var result = await dashboardService.GetAsync(selected, today, cancellationToken);
         var updateStatus = await updateStatusService.GetStatusAsync(today, cancellationToken);
+        var recurringPlans = await recurringPlanService.ListAsync(cancellationToken);
+        var ledgers = await ledgerService.ListAsync(cancellationToken);
 
         var model = new DashboardViewModel
         {
@@ -31,9 +38,41 @@ public sealed class DashboardController(
             SelectedProfileIds = selected,
             Dashboard = result.IsSuccess ? result.Value : null,
             UpdateStatus = updateStatus,
+            RecurringPlans = FilterRecurringPlans(recurringPlans, ledgers, profiles, selected),
             Error = result.Error?.Message
         };
 
         return View(model);
+    }
+
+    private static IReadOnlyList<RecurringPlanDto> FilterRecurringPlans(
+        IReadOnlyList<RecurringPlanDto> plans,
+        IReadOnlyList<LedgerDto> ledgers,
+        IReadOnlyList<ProfileDto> profiles,
+        IReadOnlyCollection<Guid> selectedProfileIds)
+    {
+        var selectedSet = selectedProfileIds.ToHashSet();
+        var demoOnly = profiles
+            .Where(profile => selectedSet.Contains(profile.Id))
+            .All(profile => profile.Kind == ProfileKind.Demo);
+        var ledgerMap = ledgers.ToDictionary(ledger => ledger.Id);
+
+        return plans
+            .Where(plan =>
+            {
+                if (!ledgerMap.TryGetValue(plan.LedgerId, out var ledger))
+                {
+                    return false;
+                }
+
+                return ledger.Kind switch
+                {
+                    LedgerKind.Demo => demoOnly,
+                    LedgerKind.Personal => ledger.OwnerProfileId is { } ownerId && selectedSet.Contains(ownerId),
+                    LedgerKind.Joint => !demoOnly,
+                    _ => false
+                };
+            })
+            .ToArray();
     }
 }

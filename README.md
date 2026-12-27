@@ -6,7 +6,7 @@ Local Finance es una aplicación para Windows que organiza movimientos, cuentas,
 
 El repositorio es público y contiene solo código, documentación y fixtures sintéticos. El código es agnóstico de banco: el nombre de la institución es una etiqueta del usuario, no código versionado. La extracción de PDFs es automática y no usa plantillas.
 
-**Estado:** F0, F1a, F1b, F2 y F3a implementados en esta rama: perfiles Personal/Demo, ledgers, conjunta con porcentaje editable, cuentas, instituciones, categorías, movimientos manuales, dashboard con gastos por categoría, backup cifrado y restauración, worker PDF automático sin plantillas, importación con revisión, aviso mensual de actualización y recomendaciones de categorías. Pendiente F3b: recurrentes y reglas.
+**Estado:** F0, F1a, F1b, F2, F3a y F3b implementados en esta rama: perfiles Personal/Demo, ledgers, conjunta con porcentaje editable, cuentas, instituciones, categorías, movimientos manuales, dashboard con gastos por categoría, backup cifrado y restauración, worker PDF automático sin plantillas, importación con revisión, aviso mensual de actualización, recomendaciones de categorías, planes recurrentes con conciliación y reglas de categorización con métrica de acierto.
 
 ## Decisiones clave
 
@@ -85,7 +85,11 @@ En el MVP no hay seguimiento de cartera. Una aportación a inversión, por ejemp
 
 ## Gastos recurrentes y recomendaciones
 
-Un gasto recurrente se detecta como candidato si se cumple **(mismo concepto + importe similar) o (concepto similar + mismo importe)**, con al menos 3 ocurrencias mensuales (25–35 días), mismo gasto/cuenta, importe similar ±10 % y excluyendo transferencias, aportaciones y devoluciones. El usuario confirma o descarta; nunca se crea automáticamente.
+Un gasto recurrente se detecta como candidato si se cumple **(mismo concepto + importe similar) o (concepto similar + mismo importe)**, con al menos 3 ocurrencias mensuales (25–35 días), mismo gasto/cuenta, importe similar ±10 % y excluyendo transferencias, aportaciones, devoluciones y movimientos ya conciliados con un plan activo. El usuario confirma o descarta; nunca se crea automáticamente.
+
+Los planes recurrentes manuales (gasto, ingreso y transferencia, incluidas aportaciones a conjunta) no crean movimientos ni se suman a los gastos del dashboard: se muestran como compromisos informativos y se concilian con movimientos reales del mes de su próxima fecha. El gasto recurrente de una conjunta es el gasto real de la conjunta.
+
+Las reglas de categorización aplican a movimientos normales sin categoría (al crear o importar, o al pulsar «Aplicar reglas»). Cada regla guarda aciertos, cambios manuales y una métrica mensual; si cambias a mano la categoría de un movimiento asignado por una regla, cuenta como cambio manual.
 
 La app envía los movimientos recientes a un **LLM local** configurado en loopback (`LocalFinance:Llm:Endpoint` y `LocalFinance:Llm:Model`) para que proponga categorías con movimientos de ejemplo. Nunca sale del equipo; la app valida las propuestas y tú aceptas o descartas. No se crea ni asigna nada sin confirmación. Si el LLM no está configurado, la UI muestra el error y no inventa sugerencias en código.
 

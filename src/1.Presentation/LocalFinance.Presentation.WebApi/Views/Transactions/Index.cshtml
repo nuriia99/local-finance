@@ -15,6 +15,7 @@
                 <th>Categoria</th>
                 <th>Importe</th>
                 <th>Tipo</th>
+                <th>Asignar categoria</th>
             </tr>
         </thead>
         <tbody>
@@ -28,6 +29,22 @@
                     <td>@(row.CategoryName ?? "-")</td>
                     <td>@($"{row.Transaction.AmountCents / 100m:N2} €")</td>
                     <td>@row.Transaction.Kind @(row.Transaction.TransferKind is { } kind ? $"({kind})" : string.Empty)</td>
+                    <td>
+                        @if (row.Transaction.Kind == TransactionKind.Normal)
+                        {
+                            <form method="post" asp-controller="Transactions" asp-action="AssignCategory">
+                                <input type="hidden" name="TransactionId" value="@row.Transaction.Id" />
+                                <select name="CategoryId">
+                                    <option value="">Sin categoria</option>
+                                    @foreach (var category in Model.Categories.Where(category => category.LedgerId == row.Transaction.LedgerId))
+                                    {
+                                        <option value="@category.Id" selected="@(row.Transaction.CategoryId == category.Id ? "selected" : null)">@category.Name</option>
+                                    }
+                                </select>
+                                <button type="submit">Guardar</button>
+                            </form>
+                        }
+                    </td>
                 </tr>
             }
         </tbody>

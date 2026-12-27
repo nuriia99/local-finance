@@ -56,6 +56,9 @@ public static class DependencyInjection
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<ITransactionRepository, TransactionRepository>();
         services.AddScoped<IImportBatchRepository, ImportBatchRepository>();
+        services.AddScoped<IRecurringPlanRepository, RecurringPlanRepository>();
+        services.AddScoped<ICategorizationRuleRepository, CategorizationRuleRepository>();
+        services.AddScoped<IRuleMatchMetricRepository, RuleMatchMetricRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IBackupService, BackupService>();
         services.AddScoped<IPdfLayoutExtractor, PdfWorkerLayoutExtractor>();

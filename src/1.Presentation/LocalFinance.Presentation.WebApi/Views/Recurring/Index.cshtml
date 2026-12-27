@@ -1,0 +1,201 @@
+@using System.Globalization
+@using LocalFinance.Domain.Recurring
+@model RecurringViewModel
+@{
+    ViewData["Title"] = "Recurrentes";
+    var ledgerNames = Model.Ledgers.ToDictionary(ledger => ledger.Id, ledger => ledger.Name);
+    var accountNames = Model.Accounts.ToDictionary(account => account.Id, account => account.Name);
+    var categoryNames = Model.Categories.ToDictionary(category => category.Id, category => category.Name);
+}
+
+<section>
+    <h2>Planes recurrentes</h2>
+    <p>Los planes son compromisos esperados: no crean movimientos ni se suman a los gastos del dashboard.</p>
+    @if (Model.Plans.Count == 0)
+    {
+        <p>No hay planes recurrentes.</p>
+    }
+    else
+    {
+        <table>
+            <thead>
+                <tr>
+                    <th>Ledger</th>
+                    <th>Nombre</th>
+                    <th>Tipo</th>
+                    <th>Importe</th>
+                    <th>Dia</th>
+                    <th>Proxima fecha</th>
+                    <th>Conciliacion</th>
+                    <th>Activo</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var plan in Model.Plans)
+                {
+                    <tr>
+                        <td>@ledgerNames.GetValueOrDefault(plan.LedgerId, "Desconocido")</td>
+                        <td>@plan.Name</td>
+                        <td>@plan.Kind@(plan.IsJointContribution ? " (aportacion)" : string.Empty)</td>
+                        <td>@($"{plan.AmountCents / 100m:N2} €")</td>
+                        <td>@plan.DayOfMonth</td>
+                        <td>@plan.NextDueDate</td>
+                        <td>
+                            @if (!plan.IsActive)
+                            {
+                                <span>Inactivo</span>
+                            }
+                            else if (plan.IsReconciled)
+                            {
+                                <span>Conciliado: @plan.MatchedDescription (@plan.MatchedDate)</span>
+                            }
+                            else
+                            {
+                                <span>Pendiente</span>
+                            }
+                        </td>
+                        <td>
+                            <form method="post" asp-controller="Recurring" asp-action="Toggle">
+                                <input type="hidden" name="PlanId" value="@plan.Id" />
+                                <input type="hidden" name="IsActive" value="@(plan.IsActive ? "false" : "true")" />
+                                <button type="submit">@(plan.IsActive ? "Desactivar" : "Activar")</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+<section>
+    <h3>Crear plan recurrente</h3>
+    <form method="post" asp-controller="Recurring" asp-action="Create" class="stack">
+        <label>
+            Ledger
+            <select name="LedgerId" required>
+                @foreach (var ledger in Model.Ledgers)
+                {
+                    <option value="@ledger.Id">@ledger.Name (@ledger.Kind)</option>
+                }
+            </select>
+        </label>
+        <label>
+            Tipo
+            <select name="Kind" asp-items="Html.GetEnumSelectList<RecurringPlanKind>()"></select>
+        </label>
+        <label>
+            Nombre
+            <input name="Name" required maxlength="120" />
+        </label>
+        <label>
+            Importe (EUR)
+            <input name="Amount" type="number" step="0.01" min="0.01" required />
+        </label>
+        <label>
+            Dia del mes
+            <input name="DayOfMonth" type="number" min="1" max="31" value="1" required />
+        </label>
+        <label>
+            Inicio
+            <input name="StartDate" type="date" value="@DateOnly.FromDateTime(DateTime.Today)" required />
+        </label>
+        <label>
+            Proxima fecha
+            <input name="NextDueDate" type="date" value="@DateOnly.FromDateTime(DateTime.Today)" required />
+        </label>
+        <label>
+            Cuenta origen
+            <select name="FromAccountId" required>
+                @foreach (var account in Model.Accounts)
+                {
+                    <option value="@account.Id">@ledgerNames.GetValueOrDefault(account.LedgerId, "Ledger") / @account.Name</option>
+                }
+            </select>
+        </label>
+        <label>
+            Cuenta destino (transferencias)
+            <select name="ToAccountId">
+                <option value="">Ninguna</option>
+                @foreach (var account in Model.Accounts)
+                {
+                    <option value="@account.Id">@ledgerNames.GetValueOrDefault(account.LedgerId, "Ledger") / @account.Name</option>
+                }
+            </select>
+        </label>
+        <label>
+            Categoria (gastos e ingresos)
+            <select name="CategoryId">
+                <option value="">Sin categoria</option>
+                @foreach (var category in Model.Categories)
+                {
+                    <option value="@category.Id">@ledgerNames.GetValueOrDefault(category.LedgerId, "Ledger") / @category.Name</option>
+                }
+            </select>
+        </label>
+        <label style="flex-direction:row;gap:.5rem;">
+            <input name="IsJointContribution" type="checkbox" value="true" />
+            Aportacion a conjunta
+        </label>
+        <button type="submit">Crear plan</button>
+    </form>
+</section>
+
+<section>
+    <h3>Candidatos detectados</h3>
+    <p>Se proponen a partir de movimientos reales con intervalo mensual. Nunca se crea un plan automaticamente.</p>
+    @if (Model.Candidates.Count == 0)
+    {
+        <p>No hay candidatos ahora mismo.</p>
+    }
+    else
+    {
+        @foreach (var candidate in Model.Candidates)
+        {
+            <div class="card">
+                <h4>@candidate.Name <small>(@candidate.LedgerName / @candidate.AccountName)</small></h4>
+                <p>@candidate.Reason Importe habitual: <strong>@($"{candidate.AmountCents / 100m:N2} €")</strong></p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Concepto</th>
+                            <th>Importe</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var occurrence in candidate.Occurrences)
+                        {
+                            <tr>
+                                <td>@occurrence.Date</td>
+                                <td>@occurrence.Description</td>
+                                <td>@($"{occurrence.AmountCents / 100m:N2} €")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                <form method="post" asp-controller="Recurring" asp-action="Create" class="stack" style="margin-top:.75rem;">
+                    <input type="hidden" name="LedgerId" value="@candidate.LedgerId" />
+                    <input type="hidden" name="Kind" value="@RecurringPlanKind.Expense" />
+                    <input type="hidden" name="Name" value="@candidate.Name" />
+                    <input type="hidden" name="Amount" value="@((candidate.AmountCents / 100m).ToString("0.00", CultureInfo.InvariantCulture))" />
+                    <input type="hidden" name="DayOfMonth" value="@candidate.DayOfMonth" />
+                    <input type="hidden" name="StartDate" value="@candidate.StartDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />
+                    <input type="hidden" name="NextDueDate" value="@candidate.NextDueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" />
+                    <input type="hidden" name="FromAccountId" value="@candidate.AccountId" />
+                    <label>
+                        Categoria opcional
+                        <select name="CategoryId">
+                            <option value="">Sin categoria</option>
+                            @foreach (var category in Model.Categories.Where(category => category.LedgerId == candidate.LedgerId))
+                            {
+                                <option value="@category.Id">@category.Name</option>
+                            }
+                        </select>
+                    </label>
+                    <button type="submit">Confirmar plan recurrente</button>
+                </form>
+            </div>
+        }
+    }
+</section>

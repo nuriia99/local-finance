@@ -18,6 +18,7 @@ internal sealed class TransactionConfiguration : IEntityTypeConfiguration<Transa
         builder.Property(transaction => transaction.Description).HasMaxLength(Transaction.MaxDescriptionLength).IsRequired();
         builder.Property(transaction => transaction.Kind).HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(transaction => transaction.TransferKind).HasConversion<string>().HasMaxLength(30);
+        builder.Property(transaction => transaction.CategorySource).HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.HasOne<Ledger>()
             .WithMany()
             .HasForeignKey(transaction => transaction.LedgerId)

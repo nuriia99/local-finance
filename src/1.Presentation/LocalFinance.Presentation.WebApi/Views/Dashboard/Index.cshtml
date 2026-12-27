@@ -82,6 +82,36 @@
         </section>
     }
 
+    @if (Model.RecurringPlans.Any(plan => plan.IsActive))
+    {
+        <section>
+            <h3>Compromisos recurrentes</h3>
+            <p>Informativo: estos planes no se suman a los gastos del mes; los gastos salen de movimientos reales.</p>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Plan</th>
+                        <th>Importe</th>
+                        <th>Proxima fecha</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var plan in Model.RecurringPlans.Where(plan => plan.IsActive))
+                    {
+                        <tr>
+                            <td>@plan.Name</td>
+                            <td>@($"{plan.AmountCents / 100m:N2} €")</td>
+                            <td>@plan.NextDueDate</td>
+                            <td>@(plan.IsReconciled ? "Conciliado" : "Pendiente")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <p><a asp-controller="Recurring" asp-action="Index">Gestionar recurrentes</a></p>
+        </section>
+    }
+
     @if (Model.Dashboard.Joints.Count > 0)
     {
         <section>
