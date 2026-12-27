@@ -1,6 +1,7 @@
 using FluentAssertions;
 
 using LocalFinance.Application.Contracts.Dashboard;
+using LocalFinance.Application.Contracts.Imports;
 using LocalFinance.Application.Contracts.Profiles;
 using LocalFinance.Domain.Profiles;
 using LocalFinance.Presentation.WebApi.Controllers;
@@ -23,7 +24,8 @@ public sealed class DashboardControllerTests
         var dashboard = new DashboardDto([new DashboardProfileDto(real.Id, real.Name)], 100, 0, 100, 0, []);
         var controller = new DashboardController(
             new DashboardServiceStub(dashboard),
-            new ProfileServiceStub([real, demo]));
+            new ProfileServiceStub([real, demo]),
+            new UpdateStatusServiceStub());
 
         var result = await controller.Index(null, CancellationToken.None);
 
@@ -40,7 +42,8 @@ public sealed class DashboardControllerTests
         var real = new ProfileDto(Guid.NewGuid(), "Personal", ProfileKind.Real);
         var controller = new DashboardController(
             new DashboardServiceStub(null, OperationResult<DashboardDto>.Failure("dashboard_no_profiles", "Selecciona un perfil.")),
-            new ProfileServiceStub([real]));
+            new ProfileServiceStub([real]),
+            new UpdateStatusServiceStub());
 
         var result = await controller.Index([real.Id], CancellationToken.None);
 
@@ -48,6 +51,12 @@ public sealed class DashboardControllerTests
             .Should().BeOfType<DashboardViewModel>().Subject;
         model.Dashboard.Should().BeNull();
         model.Error.Should().Be("Selecciona un perfil.");
+    }
+
+    private sealed class UpdateStatusServiceStub : IUpdateStatusService
+    {
+        public Task<UpdateStatusDto> GetStatusAsync(DateOnly today, CancellationToken cancellationToken) =>
+            Task.FromResult(new UpdateStatusDto(null, [], []));
     }
 
     private sealed class DashboardServiceStub(DashboardDto? value, OperationResult<DashboardDto>? result = null) : IDashboardService

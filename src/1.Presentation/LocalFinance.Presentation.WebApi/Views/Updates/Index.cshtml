@@ -1,0 +1,33 @@
+@model UpdatesViewModel
+@{
+    ViewData["Title"] = "Actualizaciones";
+}
+
+<section>
+    <h2>Actualizaciones</h2>
+    <p>La cadencia es mensual: una institucion esta al dia si tiene una importacion completada en el mes actual.</p>
+    <p>Ultima actualizacion global: <strong>@(Model.Status.LastImportAt?.ToLocalTime().ToString("g") ?? "Nunca")</strong></p>
+    @if (Model.Status.PendingInstitutions.Count > 0)
+    {
+        <p class="error">Tienes que actualizar los datos: @Model.Status.PendingInstitutions.Count instituciones pendientes.</p>
+    }
+    <table>
+        <thead>
+            <tr>
+                <th>Institucion</th>
+                <th>Ultima importacion</th>
+                <th>Estado</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var institution in Model.Status.Institutions)
+            {
+                <tr>
+                    <td>@institution.Name</td>
+                    <td>@(institution.LastImportAt?.ToLocalTime().ToString("g") ?? "Nunca")</td>
+                    <td>@(institution.IsPending ? "Pendiente" : "Al dia")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>

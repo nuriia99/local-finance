@@ -1,5 +1,6 @@
 using LocalFinance.Domain.Accounts;
 using LocalFinance.Domain.Categories;
+using LocalFinance.Domain.Imports;
 using LocalFinance.Domain.Ledgers;
 using LocalFinance.Domain.Transactions;
 
@@ -28,6 +29,10 @@ internal sealed class TransactionConfiguration : IEntityTypeConfiguration<Transa
         builder.HasOne<Category>()
             .WithMany()
             .HasForeignKey(transaction => transaction.CategoryId)
+            .OnDelete(DeleteBehavior.SetNull);
+        builder.HasOne<ImportBatch>()
+            .WithMany()
+            .HasForeignKey(transaction => transaction.ImportBatchId)
             .OnDelete(DeleteBehavior.SetNull);
         builder.HasIndex(transaction => new { transaction.LedgerId, transaction.Date });
         builder.HasIndex(transaction => new { transaction.AccountId, transaction.Date });

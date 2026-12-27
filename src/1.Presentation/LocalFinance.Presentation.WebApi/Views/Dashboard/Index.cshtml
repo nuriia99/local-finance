@@ -26,6 +26,14 @@
     <p class="error">@Model.Error</p>
 }
 
+@if (Model.UpdateStatus is { PendingInstitutions.Count: > 0 })
+{
+    <p class="error">
+        Tienes que actualizar los datos: @Model.UpdateStatus.PendingInstitutions.Count instituciones pendientes.
+        <a asp-controller="Updates" asp-action="Index">Ver actualizaciones</a>
+    </p>
+}
+
 @if (Model.Dashboard is not null)
 {
     <section>

@@ -1,6 +1,7 @@
 using LocalFinance.Application.Contracts.Backup;
 using LocalFinance.Application.Contracts.Dashboard;
 using LocalFinance.Application.Contracts.Finance;
+using LocalFinance.Application.Contracts.Imports;
 using LocalFinance.Application.Contracts.Ledgers;
 using LocalFinance.Application.Contracts.Profiles;
 using LocalFinance.Domain.Accounts;
@@ -16,7 +17,26 @@ public sealed class DashboardViewModel
 
     public DashboardDto? Dashboard { get; init; }
 
+    public UpdateStatusDto? UpdateStatus { get; init; }
+
     public string? Error { get; init; }
+}
+
+public sealed class ImportsViewModel
+{
+    public IReadOnlyList<AccountDto> Accounts { get; init; } = [];
+
+    public IReadOnlyList<InstitutionDto> Institutions { get; init; } = [];
+}
+
+public sealed class ImportPreviewViewModel
+{
+    public required PdfImportPreviewDto Preview { get; init; }
+}
+
+public sealed class UpdatesViewModel
+{
+    public required UpdateStatusDto Status { get; init; }
 }
 
 public sealed class BackupViewModel

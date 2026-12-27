@@ -1,6 +1,8 @@
 using LocalFinance.Application.Contracts.Backup;
+using LocalFinance.Application.Contracts.Pdf;
 using LocalFinance.Domain.RepositoryContracts;
 using LocalFinance.Infrastructure.Impl.Backup;
+using LocalFinance.Infrastructure.Impl.Pdf;
 using LocalFinance.Infrastructure.Impl.Persistence;
 using LocalFinance.Infrastructure.Impl.Repositories;
 using LocalFinance.Infrastructure.Impl.Storage;
@@ -29,6 +31,14 @@ public static class DependencyInjection
             options.DatabasePath = databasePath;
         });
 
+        var workerPath = configuration["LocalFinance:PdfWorkerPath"];
+        if (string.IsNullOrWhiteSpace(workerPath))
+        {
+            workerPath = Path.Combine(AppContext.BaseDirectory, "pdfworker", "LocalFinance.Tools.PdfWorker.exe");
+        }
+
+        services.Configure<PdfWorkerOptions>(options => options.ExecutablePath = workerPath);
+
         services.AddDbContext<LocalFinanceDbContext>(options => options.UseSqlite(connectionString));
         services.AddScoped<IProfileRepository, ProfileRepository>();
         services.AddScoped<ILedgerRepository, LedgerRepository>();
@@ -37,8 +47,10 @@ public static class DependencyInjection
         services.AddScoped<IInstitutionRepository, InstitutionRepository>();
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<ITransactionRepository, TransactionRepository>();
+        services.AddScoped<IImportBatchRepository, ImportBatchRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IBackupService, BackupService>();
+        services.AddScoped<IPdfLayoutExtractor, PdfWorkerLayoutExtractor>();
         services.AddHostedService<DatabaseInitializer>();
         services.AddHostedService<AutomaticBackupService>();
 

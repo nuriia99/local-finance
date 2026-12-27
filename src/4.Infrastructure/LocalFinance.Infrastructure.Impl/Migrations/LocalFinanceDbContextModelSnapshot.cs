@@ -79,6 +79,49 @@ namespace LocalFinance.Infrastructure.Impl.Migrations
                     b.ToTable("Categories", (string)null);
                 });
 
+            modelBuilder.Entity("LocalFinance.Domain.Imports.ImportBatch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ExtractedCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTimeOffset>("ImportedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("InstitutionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("LedgerId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SourceSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("InstitutionId");
+
+                    b.HasIndex("LedgerId", "SourceSha256")
+                        .IsUnique();
+
+                    b.ToTable("ImportBatches", (string)null);
+                });
+
             modelBuilder.Entity("LocalFinance.Domain.Institutions.Institution", b =>
                 {
                     b.Property<Guid>("Id")
@@ -235,6 +278,9 @@ namespace LocalFinance.Infrastructure.Impl.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("ImportBatchId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -253,6 +299,8 @@ namespace LocalFinance.Infrastructure.Impl.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CategoryId");
+
+                    b.HasIndex("ImportBatchId");
 
                     b.HasIndex("AccountId", "Date");
 
@@ -277,6 +325,27 @@ namespace LocalFinance.Infrastructure.Impl.Migrations
 
             modelBuilder.Entity("LocalFinance.Domain.Categories.Category", b =>
                 {
+                    b.HasOne("LocalFinance.Domain.Ledgers.Ledger", null)
+                        .WithMany()
+                        .HasForeignKey("LedgerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LocalFinance.Domain.Imports.ImportBatch", b =>
+                {
+                    b.HasOne("LocalFinance.Domain.Accounts.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LocalFinance.Domain.Institutions.Institution", null)
+                        .WithMany()
+                        .HasForeignKey("InstitutionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("LocalFinance.Domain.Ledgers.Ledger", null)
                         .WithMany()
                         .HasForeignKey("LedgerId")
@@ -342,6 +411,11 @@ namespace LocalFinance.Infrastructure.Impl.Migrations
                     b.HasOne("LocalFinance.Domain.Categories.Category", null)
                         .WithMany()
                         .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("LocalFinance.Domain.Imports.ImportBatch", null)
+                        .WithMany()
+                        .HasForeignKey("ImportBatchId")
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("LocalFinance.Domain.Ledgers.Ledger", null)

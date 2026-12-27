@@ -31,6 +31,7 @@ public sealed class Transaction
         TransactionKind kind,
         Guid? transferGroupId,
         TransferKind? transferKind,
+        Guid? importBatchId,
         DateTimeOffset createdAt)
     {
         Id = id;
@@ -43,6 +44,7 @@ public sealed class Transaction
         Kind = kind;
         TransferGroupId = transferGroupId;
         TransferKind = transferKind;
+        ImportBatchId = importBatchId;
         CreatedAt = createdAt;
     }
 
@@ -65,6 +67,8 @@ public sealed class Transaction
     public Guid? TransferGroupId { get; private set; }
 
     public TransferKind? TransferKind { get; private set; }
+
+    public Guid? ImportBatchId { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
 
@@ -125,7 +129,24 @@ public sealed class Transaction
             TransactionKind.Transfer,
             transferGroupId,
             transferKind,
+            null,
             DateTimeOffset.UtcNow);
+    }
+
+    public static Transaction CreateImported(
+        Guid ledgerId,
+        Guid accountId,
+        DateOnly date,
+        string description,
+        long amountCents,
+        Guid importBatchId)
+    {
+        if (amountCents == 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(amountCents), "El importe no puede ser cero.");
+        }
+
+        return CreateNormal(ledgerId, accountId, date, description, amountCents, null, importBatchId);
     }
 
     private static Transaction CreateNormal(
@@ -134,7 +155,8 @@ public sealed class Transaction
         DateOnly date,
         string description,
         long signedAmountCents,
-        Guid? categoryId)
+        Guid? categoryId,
+        Guid? importBatchId = null)
     {
         return new Transaction(
             Guid.NewGuid(),
@@ -147,6 +169,7 @@ public sealed class Transaction
             TransactionKind.Normal,
             null,
             null,
+            importBatchId,
             DateTimeOffset.UtcNow);
     }
 

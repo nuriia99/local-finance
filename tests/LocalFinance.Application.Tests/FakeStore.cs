@@ -1,5 +1,6 @@
 using LocalFinance.Domain.Accounts;
 using LocalFinance.Domain.Categories;
+using LocalFinance.Domain.Imports;
 using LocalFinance.Domain.Institutions;
 using LocalFinance.Domain.Ledgers;
 using LocalFinance.Domain.Profiles;
@@ -16,6 +17,7 @@ internal sealed class FakeStore :
     IInstitutionRepository,
     ICategoryRepository,
     ITransactionRepository,
+    IImportBatchRepository,
     IUnitOfWork
 {
     public List<Profile> Profiles { get; } = [];
@@ -33,6 +35,8 @@ internal sealed class FakeStore :
     public List<Category> Categories { get; } = [];
 
     public List<Transaction> Transactions { get; } = [];
+
+    public List<ImportBatch> ImportBatches { get; } = [];
 
     public int SaveCount { get; private set; }
 
@@ -158,6 +162,21 @@ internal sealed class FakeStore :
     Task ITransactionRepository.AddRangeAsync(IReadOnlyCollection<Transaction> transactions, CancellationToken cancellationToken)
     {
         Transactions.AddRange(transactions);
+        return Task.CompletedTask;
+    }
+
+    Task<IReadOnlyList<ImportBatch>> IImportBatchRepository.ListAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<ImportBatch>>(ImportBatches.ToArray());
+
+    Task<bool> IImportBatchRepository.ExistsBySourceHashAsync(
+        Guid ledgerId,
+        string sourceSha256,
+        CancellationToken cancellationToken) =>
+        Task.FromResult(ImportBatches.Any(batch => batch.LedgerId == ledgerId && batch.SourceSha256 == sourceSha256));
+
+    Task IImportBatchRepository.AddAsync(ImportBatch batch, CancellationToken cancellationToken)
+    {
+        ImportBatches.Add(batch);
         return Task.CompletedTask;
     }
 
