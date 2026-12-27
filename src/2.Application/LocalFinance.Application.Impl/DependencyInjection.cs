@@ -1,10 +1,14 @@
 using LocalFinance.Application.Contracts.Dashboard;
 using LocalFinance.Application.Contracts.Finance;
+using LocalFinance.Application.Contracts.Imports;
 using LocalFinance.Application.Contracts.Ledgers;
+using LocalFinance.Application.Contracts.Pdf;
 using LocalFinance.Application.Contracts.Profiles;
 using LocalFinance.Application.Impl.Dashboard;
 using LocalFinance.Application.Impl.Finance;
+using LocalFinance.Application.Impl.Imports;
 using LocalFinance.Application.Impl.Ledgers;
+using LocalFinance.Application.Impl.Pdf;
 using LocalFinance.Application.Impl.Profiles;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +26,10 @@ public static class DependencyInjection
         services.AddScoped<ICategoryService, CategoryService>();
         services.AddScoped<ITransactionService, TransactionService>();
         services.AddScoped<IDashboardService, DashboardService>();
+        services.AddScoped<IPdfStatementExtractor, AutomaticStatementExtractor>();
+        services.AddSingleton<ImportPreviewStore>();
+        services.AddScoped<IPdfImportService, PdfImportService>();
+        services.AddScoped<IUpdateStatusService, UpdateStatusService>();
         return services;
     }
 }

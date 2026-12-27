@@ -11,5 +11,13 @@
     <ProjectReference Include="..\..\4.Infrastructure\LocalFinance.Infrastructure.Impl\LocalFinance.Infrastructure.Impl.csproj" />
     <ProjectReference Include="..\..\5.XCutting\LocalFinance.XCutting\LocalFinance.XCutting.csproj" />
     <ProjectReference Include="..\LocalFinance.Presentation.Contracts\LocalFinance.Presentation.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\tools\LocalFinance.Tools.PdfWorker\LocalFinance.Tools.PdfWorker.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
+
+  <Target Name="CopyPdfWorker" AfterTargets="Build">
+    <ItemGroup>
+      <PdfWorkerFiles Include="..\..\..\tools\LocalFinance.Tools.PdfWorker\bin\$(Configuration)\net10.0\**\*.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(PdfWorkerFiles)" DestinationFolder="$(TargetDir)pdfworker\%(RecursiveDir)" SkipUnchangedFiles="true" />
+  </Target>
 </Project>

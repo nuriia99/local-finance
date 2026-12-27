@@ -1,0 +1,35 @@
+@model ImportPreviewViewModel
+@{
+    ViewData["Title"] = "Previsualizar importacion";
+}
+
+<section>
+    <h2>Previsualizar importacion</h2>
+    <p>Cuenta: <strong>@Model.Preview.AccountName</strong> · Institucion: <strong>@Model.Preview.InstitutionName</strong> · Movimientos: <strong>@Model.Preview.Transactions.Count</strong></p>
+    <table>
+        <thead>
+            <tr>
+                <th>Fecha</th>
+                <th>Concepto</th>
+                <th>Importe</th>
+                <th>Saldo</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var row in Model.Preview.Transactions)
+            {
+                <tr>
+                    <td>@row.Date</td>
+                    <td>@row.Description</td>
+                    <td>@($"{row.AmountCents / 100m:N2} €")</td>
+                    <td>@(row.BalanceCents is { } balance ? $"{balance / 100m:N2} €" : "-")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <form method="post" asp-controller="Imports" asp-action="Confirm" style="margin-top:1rem;">
+        <input type="hidden" name="PreviewId" value="@Model.Preview.PreviewId" />
+        <button type="submit">Confirmar importacion</button>
+        <a asp-controller="Imports" asp-action="Index" style="margin-left:1rem;">Cancelar</a>
+    </form>
+</section>

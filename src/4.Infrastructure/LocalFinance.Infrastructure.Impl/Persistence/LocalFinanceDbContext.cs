@@ -1,5 +1,6 @@
 using LocalFinance.Domain.Accounts;
 using LocalFinance.Domain.Categories;
+using LocalFinance.Domain.Imports;
 using LocalFinance.Domain.Institutions;
 using LocalFinance.Domain.Ledgers;
 using LocalFinance.Domain.Profiles;
@@ -26,6 +27,8 @@ public sealed class LocalFinanceDbContext(DbContextOptions<LocalFinanceDbContext
     public DbSet<Category> Categories => Set<Category>();
 
     public DbSet<Transaction> Transactions => Set<Transaction>();
+
+    public DbSet<ImportBatch> ImportBatches => Set<ImportBatch>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
