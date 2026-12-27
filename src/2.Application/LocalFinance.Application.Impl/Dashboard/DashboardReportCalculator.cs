@@ -18,7 +18,7 @@ internal static class DashboardReportCalculator
         IReadOnlyList<JointShare> jointShares,
         DateOnly today)
     {
-        var context = DashboardReportContext.Create(
+        var context = DashboardReportContextMapper.Map(
             selectedProfiles,
             profileMap,
             ledgers,
