@@ -1,4 +1,6 @@
+using LocalFinance.Application.Contracts.Backup;
 using LocalFinance.Domain.RepositoryContracts;
+using LocalFinance.Infrastructure.Impl.Backup;
 using LocalFinance.Infrastructure.Impl.Persistence;
 using LocalFinance.Infrastructure.Impl.Repositories;
 using LocalFinance.Infrastructure.Impl.Storage;
@@ -36,7 +38,9 @@ public static class DependencyInjection
         services.AddScoped<ICategoryRepository, CategoryRepository>();
         services.AddScoped<ITransactionRepository, TransactionRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<IBackupService, BackupService>();
         services.AddHostedService<DatabaseInitializer>();
+        services.AddHostedService<AutomaticBackupService>();
 
         return services;
     }

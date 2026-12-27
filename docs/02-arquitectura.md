@@ -152,7 +152,7 @@ Se copia la base SQLite **completa**, sin selección parcial de tablas. Los PDFs
 
 - Se genera una clave maestra aleatoria de 256 bits.
 - La clave se protege con DPAPI de usuario y se guarda fuera del repo con ACL restringida.
-- Se ofrece una **frase de recuperación** para guardar fuera del equipo; sin ella, un backup no se puede recuperar si se pierde el perfil de Windows.
+- La clave maestra se protege con DPAPI del usuario; si se pierde el perfil de Windows, el backup no se puede descifrar. No hay frase de recuperación en F1b.
 - El backup incluye un identificador de formato y versión; no incluye la clave.
 
 ### Cuándo se hace y cuándo no
@@ -285,7 +285,7 @@ Aplica la estructura obligatoria de AGENTS:
 | Riesgo | Impacto | Mitigación |
 |---|---|---|
 | Sin login | Cualquiera con acceso a tu sesión Windows ve todos los perfiles | Cuenta Windows personal, bloqueo, BitLocker; perfiles no son seguridad |
-| Backup con clave perdida | Backups irrecuperables | Frase de recuperación offline; documento de restauración |
+| Backup con clave perdida | Backups irrecuperables | Clave DPAPI del usuario; se documenta que sin el perfil de Windows no se descifra |
 | Backup dentro de 5 GB | Cuota | Compresión, retención 7/4/12 y aviso de cuota |
 | SQLite único | Un fallo de archivo afecta a todos los perfiles | ACL, BitLocker, backup completo cifrado |
 | Worker PDF | Más packaging y superficie de IPC | Proceso separado, sin red, límites, JSON validado |
