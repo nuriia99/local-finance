@@ -1,4 +1,5 @@
 using LocalFinance.Application.Contracts.Dashboard;
+using LocalFinance.Application.Impl.Dashboard.Mappers;
 using LocalFinance.Domain.Accounts;
 using LocalFinance.Domain.Ledgers;
 using LocalFinance.Domain.Profiles;
@@ -31,11 +32,10 @@ internal static class DashboardReportCalculator
         var personal = CalculatePersonal(context);
         var joint = CalculateJoints(context);
 
-        return new DashboardDto(
-            selectedProfiles.Select(profile => new DashboardProfileDto(profile.Id, profile.Name)).ToArray(),
+        return DashboardResponseMapper.MapDashboard(
+            selectedProfiles,
             personal.Balance,
             joint.ShareBalance,
-            personal.Balance + joint.ShareBalance,
             personal.Expenses + joint.Expenses,
             joint.Joints);
     }
@@ -104,7 +104,7 @@ internal static class DashboardReportCalculator
             .Select(member => BuildMember(member, context, shares, monthlyExpenses, totalBalance))
             .ToArray();
 
-        var dto = new DashboardJointDto(joint.Id, joint.Name, totalBalance, memberDtos);
+        var dto = DashboardResponseMapper.MapJoint(joint, totalBalance, memberDtos);
         return new JointReport(
             dto,
             memberDtos.Where(member => member.IsSelected).Sum(member => member.ShareBalanceCents),
@@ -124,9 +124,9 @@ internal static class DashboardReportCalculator
             -transaction.AmountCents,
             JointSharePolicy.ResolveShareBasisPoints(shares, member.ProfileId, transaction.Date)));
 
-        return new DashboardJointMemberDto(
-            member.ProfileId,
-            context.ProfileMap.GetValueOrDefault(member.ProfileId)?.Name ?? "Desconocido",
+        return DashboardResponseMapper.MapMember(
+            member,
+            context.ProfileMap.GetValueOrDefault(member.ProfileId),
             currentShare,
             memberBalance,
             memberExpenses,

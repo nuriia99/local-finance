@@ -3,7 +3,7 @@ using LocalFinance.Domain.Ledgers;
 using LocalFinance.Domain.Profiles;
 using LocalFinance.Domain.Transactions;
 
-namespace LocalFinance.Application.Impl.Dashboard;
+namespace LocalFinance.Application.Impl.Dashboard.Mappers;
 
 internal static class DashboardReportContextMapper
 {
