@@ -27,7 +27,10 @@ public sealed class CategorySuggestionTests
         store.Transactions.AddRange([first, second]);
         var model = new FakeSuggestionModel(
             new CategorySuggestionProposal(ledger.Id, "Bizum", "Movimientos entre particulares.", [first.Id, second.Id]));
-        var service = new CategorySuggestionService(model, store, store, store, store);
+        var service = new CategorySuggestionService(
+            model,
+            new CategorySuggestionDataLoader(store, store, store),
+            new CategorySuggestionAccepter(store, store, store, store));
 
         var result = await service.ListAsync(today, CancellationToken.None);
         var suggestion = result.Value.Should().ContainSingle(item => item.Name == "Bizum").Subject;

@@ -32,6 +32,8 @@ public static class DependencyInjection
         services.AddSingleton<ImportPreviewStore>();
         services.AddScoped<IPdfImportService, PdfImportService>();
         services.AddScoped<IUpdateStatusService, UpdateStatusService>();
+        services.AddScoped<CategorySuggestionDataLoader>();
+        services.AddScoped<CategorySuggestionAccepter>();
         services.AddScoped<ICategorySuggestionService, CategorySuggestionService>();
         return services;
     }

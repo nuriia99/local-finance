@@ -16,13 +16,7 @@ public sealed class LocalLlmCategorySuggestionModel(
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(60) };
-    private const string SystemPrompt =
-        """
-        Eres un asistente local de finanzas personales. Recibes una lista JSON de movimientos con ledgerId, transactionId, fecha, concepto e importe en centimos negativos.
-        Propon categorias de gasto utiles en espanol, agrupando movimientos con conceptos o importes similares.
-        Devuelve SOLO un array JSON con objetos: {"ledgerId":"guid","name":"nombre","reason":"motivo breve","transactionIds":["guid"]}.
-        Usa solo transactionIds presentes en la entrada. No inventes movimientos. No mezcles ledgerId. Maximo 10 sugerencias.
-        """;
+    private static readonly string SystemPrompt = CategorySuggestionPrompt.Load();
 
     public async Task<OperationResult<IReadOnlyList<CategorySuggestionProposal>>> SuggestAsync(
         CategorySuggestionRequest request,
