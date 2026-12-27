@@ -66,6 +66,13 @@ public sealed class JointSharePolicyTests
     }
 
     [Fact]
+    public void Allocate_should_apply_basis_points_with_rounding()
+    {
+        JointSharePolicy.Allocate(35000, 4000).Should().Be(14000);
+        JointSharePolicy.Allocate(101, 5000).Should().Be(51);
+    }
+
+    [Fact]
     public void Resolve_share_should_use_latest_valid_from()
     {
         var ledgerId = Guid.NewGuid();

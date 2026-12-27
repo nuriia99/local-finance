@@ -9,6 +9,7 @@ namespace LocalFinance.Application.Impl.Ledgers;
 
 public sealed class LedgerService(
     ILedgerRepository ledgers,
+    IJointLedgerRepository jointLedgers,
     IProfileRepository profiles,
     ICategoryRepository categories,
     IUnitOfWork unitOfWork) : ILedgerService
@@ -29,7 +30,7 @@ public sealed class LedgerService(
         Guid ledgerId,
         CancellationToken cancellationToken)
     {
-        var shares = await ledgers.ListJointSharesAsync(ledgerId, cancellationToken);
+        var shares = await jointLedgers.ListSharesAsync(ledgerId, cancellationToken);
         if (shares.Count == 0)
         {
             return [];
@@ -109,13 +110,13 @@ public sealed class LedgerService(
         var joinedAt = DateTimeOffset.UtcNow;
 
         await ledgers.AddAsync(ledger, cancellationToken);
-        await ledgers.AddJointMembersAsync(
+        await jointLedgers.AddMembersAsync(
             [
                 new JointMember(ledger.Id, member1Id, joinedAt),
                 new JointMember(ledger.Id, member2Id, joinedAt)
             ],
             cancellationToken);
-        await ledgers.AddJointSharesAsync(
+        await jointLedgers.AddSharesAsync(
             [
                 new JointShare(Guid.NewGuid(), ledger.Id, member1Id, share1BasisPoints, effectiveFrom, DateTimeOffset.UtcNow),
                 new JointShare(Guid.NewGuid(), ledger.Id, member2Id, share2BasisPoints, effectiveFrom, DateTimeOffset.UtcNow)
@@ -153,7 +154,7 @@ public sealed class LedgerService(
             return OperationResult.Failure("joint_members_invalid", "La conjunta necesita dos miembros distintos.");
         }
 
-        var members = await ledgers.ListJointMembersAsync(ledgerId, cancellationToken);
+        var members = await jointLedgers.ListMembersAsync(ledgerId, cancellationToken);
         var memberIds = members.Select(member => member.ProfileId).ToHashSet();
         if (memberIds.Count != 2 || !memberIds.Contains(member1Id) || !memberIds.Contains(member2Id))
         {
@@ -172,14 +173,14 @@ public sealed class LedgerService(
             return shareValidation;
         }
 
-        var history = await ledgers.ListJointSharesAsync(ledgerId, cancellationToken);
+        var history = await jointLedgers.ListSharesAsync(ledgerId, cancellationToken);
         var dateValidation = JointSharePolicy.ValidateEffectiveDate(history, effectiveDate, today);
         if (dateValidation.IsFailure)
         {
             return dateValidation;
         }
 
-        await ledgers.AddJointSharesAsync(
+        await jointLedgers.AddSharesAsync(
             [
                 new JointShare(Guid.NewGuid(), ledgerId, member1Id, share1BasisPoints, effectiveDate, DateTimeOffset.UtcNow),
                 new JointShare(Guid.NewGuid(), ledgerId, member2Id, share2BasisPoints, effectiveDate, DateTimeOffset.UtcNow)

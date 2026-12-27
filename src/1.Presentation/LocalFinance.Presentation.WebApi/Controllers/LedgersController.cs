@@ -2,6 +2,7 @@ using LocalFinance.Application.Contracts.Ledgers;
 using LocalFinance.Application.Contracts.Profiles;
 using LocalFinance.Domain.Ledgers;
 using LocalFinance.Domain.Profiles;
+using LocalFinance.Presentation.WebApi.Extensions;
 using LocalFinance.Presentation.WebApi.ViewModels;
 
 using Microsoft.AspNetCore.Mvc;
@@ -51,8 +52,7 @@ public sealed class LedgersController(
             today,
             cancellationToken);
 
-        SetTempMessage(result.IsSuccess, result.IsSuccess ? "Conjunta creada." : result.Error!.Message);
-        return RedirectToAction(nameof(Index));
+        return this.RedirectWithResult(nameof(Index), result, "Conjunta creada.");
     }
 
     [HttpPost("/ledgers/joint/shares")]
@@ -70,12 +70,6 @@ public sealed class LedgersController(
             DateOnly.FromDateTime(DateTime.Today),
             cancellationToken);
 
-        SetTempMessage(result.IsSuccess, result.IsSuccess ? "Porcentajes actualizados." : result.Error!.Message);
-        return RedirectToAction(nameof(Index));
-    }
-
-    private void SetTempMessage(bool isSuccess, string message)
-    {
-        TempData[isSuccess ? "Message" : "Error"] = message;
+        return this.RedirectWithResult(nameof(Index), result, "Porcentajes actualizados.");
     }
 }

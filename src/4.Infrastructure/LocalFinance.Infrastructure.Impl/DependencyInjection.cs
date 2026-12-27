@@ -30,6 +30,7 @@ public static class DependencyInjection
         services.AddDbContext<LocalFinanceDbContext>(options => options.UseSqlite(connectionString));
         services.AddScoped<IProfileRepository, ProfileRepository>();
         services.AddScoped<ILedgerRepository, LedgerRepository>();
+        services.AddScoped<IJointLedgerRepository, JointLedgerRepository>();
         services.AddScoped<IAccountRepository, AccountRepository>();
         services.AddScoped<IInstitutionRepository, InstitutionRepository>();
         services.AddScoped<ICategoryRepository, CategoryRepository>();

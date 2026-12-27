@@ -1,5 +1,6 @@
 using LocalFinance.Application.Contracts.Finance;
 using LocalFinance.Application.Contracts.Ledgers;
+using LocalFinance.Presentation.WebApi.Extensions;
 using LocalFinance.Presentation.WebApi.ViewModels;
 
 using Microsoft.AspNetCore.Mvc;
@@ -36,12 +37,6 @@ public sealed class CategoriesController(
         CancellationToken cancellationToken)
     {
         var result = await categoryService.CreateAsync(ledgerId, name, cancellationToken);
-        SetTempMessage(result.IsSuccess, result.IsSuccess ? "Categoria creada." : result.Error!.Message);
-        return RedirectToAction(nameof(Index));
-    }
-
-    private void SetTempMessage(bool isSuccess, string message)
-    {
-        TempData[isSuccess ? "Message" : "Error"] = message;
+        return this.RedirectWithResult(nameof(Index), result, "Categoria creada.");
     }
 }

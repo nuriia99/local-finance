@@ -10,6 +10,7 @@ namespace LocalFinance.Application.Impl.Profiles;
 public sealed class ProfileService(
     IProfileRepository profiles,
     ILedgerRepository ledgers,
+    IJointLedgerRepository jointLedgers,
     ICategoryRepository categories,
     IUnitOfWork unitOfWork) : IProfileService
 {
@@ -66,7 +67,7 @@ public sealed class ProfileService(
             return OperationResult.Failure("demo_profile_cannot_be_deleted", "El perfil demo no se puede eliminar.");
         }
 
-        if (await ledgers.HasAnyJointMembershipAsync(profileId, cancellationToken))
+        if (await jointLedgers.HasAnyMembershipAsync(profileId, cancellationToken))
         {
             return OperationResult.Failure("profile_in_joint", "El perfil pertenece a una conjunta. Quitalo o elimina la conjunta antes de borrarlo.");
         }
