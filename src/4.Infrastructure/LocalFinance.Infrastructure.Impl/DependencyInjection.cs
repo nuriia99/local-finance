@@ -1,7 +1,9 @@
 using LocalFinance.Application.Contracts.Backup;
 using LocalFinance.Application.Contracts.Pdf;
+using LocalFinance.Application.Contracts.Suggestions;
 using LocalFinance.Domain.RepositoryContracts;
 using LocalFinance.Infrastructure.Impl.Backup;
+using LocalFinance.Infrastructure.Impl.Llm;
 using LocalFinance.Infrastructure.Impl.Pdf;
 using LocalFinance.Infrastructure.Impl.Persistence;
 using LocalFinance.Infrastructure.Impl.Repositories;
@@ -38,6 +40,12 @@ public static class DependencyInjection
         }
 
         services.Configure<PdfWorkerOptions>(options => options.ExecutablePath = workerPath);
+        services.Configure<LocalLlmOptions>(options =>
+        {
+            options.Endpoint = configuration["LocalFinance:Llm:Endpoint"] ?? options.Endpoint;
+            options.Model = configuration["LocalFinance:Llm:Model"] ?? options.Model;
+        });
+        services.AddScoped<ICategorySuggestionModel, LocalLlmCategorySuggestionModel>();
 
         services.AddDbContext<LocalFinanceDbContext>(options => options.UseSqlite(connectionString));
         services.AddScoped<IProfileRepository, ProfileRepository>();

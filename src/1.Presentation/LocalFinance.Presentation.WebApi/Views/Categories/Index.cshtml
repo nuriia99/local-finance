@@ -44,6 +44,14 @@
     </form>
 </section>
 
+@if (Model.SuggestionError is not null)
+{
+    <section>
+        <h3>Categorias recomendadas</h3>
+        <p class="error">@Model.SuggestionError</p>
+    </section>
+}
+
 @if (Model.Suggestions.Count > 0)
 {
     <section>

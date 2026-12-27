@@ -87,7 +87,7 @@ En el MVP no hay seguimiento de cartera. Una aportación a inversión, por ejemp
 
 Un gasto recurrente se detecta como candidato si se cumple **(mismo concepto + importe similar) o (concepto similar + mismo importe)**, con al menos 3 ocurrencias mensuales (25–35 días), mismo gasto/cuenta, importe similar ±10 % y excluyendo transferencias, aportaciones y devoluciones. El usuario confirma o descarta; nunca se crea automáticamente.
 
-La app también analiza conceptos e importes de los últimos movimientos para proponer categorías (por ejemplo `Compra comida` o `Bizum`) con movimientos de ejemplo. El usuario acepta, renombra o descarta; no se crea ni asigna nada sin confirmación.
+La app envía los movimientos recientes a un **LLM local** configurado en loopback (`LocalFinance:Llm:Endpoint` y `LocalFinance:Llm:Model`) para que proponga categorías con movimientos de ejemplo. Nunca sale del equipo; la app valida las propuestas y tú aceptas o descartas. No se crea ni asigna nada sin confirmación. Si el LLM no está configurado, la UI muestra el error y no inventa sugerencias en código.
 
 ## Última actualización de datos
 

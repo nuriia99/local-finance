@@ -1,9 +1,11 @@
 using FluentAssertions;
 
+using LocalFinance.Application.Contracts.Suggestions;
 using LocalFinance.Application.Impl.Suggestions;
 using LocalFinance.Domain.Accounts;
 using LocalFinance.Domain.Ledgers;
 using LocalFinance.Domain.Transactions;
+using LocalFinance.XCutting;
 
 using Xunit;
 
@@ -12,7 +14,7 @@ namespace LocalFinance.Application.Tests;
 public sealed class CategorySuggestionTests
 {
     [Fact]
-    public async Task Should_suggest_repeated_bizum_and_assign_on_accept()
+    public async Task Should_use_model_suggestions_and_assign_on_accept()
     {
         var store = new FakeStore();
         var ledger = Ledger.CreatePersonal(Guid.NewGuid());
@@ -23,19 +25,30 @@ public sealed class CategorySuggestionTests
         store.Ledgers.Add(ledger);
         store.Accounts.Add(account);
         store.Transactions.AddRange([first, second]);
-        var service = new CategorySuggestionService(store, store, store, store);
+        var model = new FakeSuggestionModel(
+            new CategorySuggestionProposal(ledger.Id, "Bizum", "Movimientos entre particulares.", [first.Id, second.Id]));
+        var service = new CategorySuggestionService(model, store, store, store, store);
 
-        var suggestions = await service.ListAsync(today, CancellationToken.None);
-        var suggestion = suggestions.Should().ContainSingle(item => item.Name == "Bizum").Subject;
+        var result = await service.ListAsync(today, CancellationToken.None);
+        var suggestion = result.Value.Should().ContainSingle(item => item.Name == "Bizum").Subject;
         var accept = await service.AcceptAsync(
             ledger.Id,
             suggestion.Name,
             suggestion.Samples.Select(sample => sample.TransactionId).ToArray(),
             CancellationToken.None);
 
+        result.IsSuccess.Should().BeTrue();
         accept.IsSuccess.Should().BeTrue();
         store.Categories.Should().ContainSingle(category => category.Name == "Bizum");
         first.CategoryId.Should().NotBeNull();
         second.CategoryId.Should().Be(first.CategoryId);
+    }
+
+    private sealed class FakeSuggestionModel(params CategorySuggestionProposal[] proposals) : ICategorySuggestionModel
+    {
+        public Task<OperationResult<IReadOnlyList<CategorySuggestionProposal>>> SuggestAsync(
+            CategorySuggestionRequest request,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(OperationResult<IReadOnlyList<CategorySuggestionProposal>>.Success(proposals));
     }
 }

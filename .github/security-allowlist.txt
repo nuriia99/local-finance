@@ -3,3 +3,4 @@
 # Cada excepcion debe ser estrecha y revisarse en el PR.
 tests/LocalFinance.Architecture.Tests/LayerDependencyTests.cs|carga dinamica .NET|Los tests de arquitectura cargan ensamblados por nombre para comprobar dependencias entre capas.
 src/4.Infrastructure/LocalFinance.Infrastructure.Impl/Pdf/PdfWorkerLayoutExtractor.cs|proceso externo|Lanza el worker PDF aislado por stdin/stdout.
+src/4.Infrastructure/LocalFinance.Infrastructure.Impl/Llm/LocalLlmCategorySuggestionModel.cs|cliente/servidor de red|Llama a un LLM local en loopback para sugerir categorias; nunca sale del equipo.

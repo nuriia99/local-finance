@@ -19,6 +19,7 @@ public sealed class CategoriesController(
         var categories = await categoryService.ListAsync(cancellationToken);
         var ledgers = await ledgerService.ListAsync(cancellationToken);
         var ledgerNames = ledgers.ToDictionary(ledger => ledger.Id, ledger => ledger.Name);
+        var suggestions = await suggestionService.ListAsync(DateOnly.FromDateTime(DateTime.Today), cancellationToken);
 
         var model = new CategoriesViewModel
         {
@@ -28,7 +29,8 @@ public sealed class CategoriesController(
                 LedgerName = ledgerNames.GetValueOrDefault(category.LedgerId) ?? "Desconocido"
             }).ToArray(),
             Ledgers = ledgers,
-            Suggestions = await suggestionService.ListAsync(DateOnly.FromDateTime(DateTime.Today), cancellationToken)
+            Suggestions = suggestions.IsSuccess ? suggestions.Value! : [],
+            SuggestionError = suggestions.Error?.Message
         };
         return View(model);
     }

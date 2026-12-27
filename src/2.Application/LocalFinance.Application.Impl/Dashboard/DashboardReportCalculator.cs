@@ -34,7 +34,7 @@ internal static class DashboardReportCalculator
 
         var personal = CalculatePersonal(context);
         var joint = CalculateJoints(context);
-        var categoriesReport = CalculateCategories(context, personal.LedgerIds);
+        var categoriesReport = DashboardCategoryCalculator.Calculate(context, personal.LedgerIds);
 
         return DashboardResponseMapper.MapDashboard(
             selectedProfiles,
@@ -61,69 +61,6 @@ internal static class DashboardReportCalculator
             .Sum(transaction => -transaction.AmountCents);
 
         return new PersonalSummary(balance, expenses, personalLedgerIds);
-    }
-
-    private static IReadOnlyList<DashboardCategoryDto> CalculateCategories(
-        DashboardReportContext context,
-        HashSet<Guid> personalLedgerIds)
-    {
-        var totals = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var transaction in context.Transactions.Where(transaction =>
-            personalLedgerIds.Contains(transaction.LedgerId)
-            && IsCurrentMonthExpense(transaction, context.Today)))
-        {
-            AddCategoryExpense(totals, context, transaction, -transaction.AmountCents);
-        }
-
-        if (!context.HasDemo)
-        {
-            foreach (var joint in context.Ledgers.Where(ledger => ledger.Kind == LedgerKind.Joint))
-            {
-                var members = context.MembersByLedger.GetValueOrDefault(joint.Id) ?? Array.Empty<JointMember>();
-                var selectedMembers = members.Where(member => context.SelectedProfileIds.Contains(member.ProfileId)).ToArray();
-                if (selectedMembers.Length == 0)
-                {
-                    continue;
-                }
-
-                var shares = context.SharesByLedger.GetValueOrDefault(joint.Id) ?? Array.Empty<JointShare>();
-                foreach (var transaction in (context.TransactionsByLedger.GetValueOrDefault(joint.Id) ?? Array.Empty<Transaction>())
-                    .Where(transaction => IsCurrentMonthExpense(transaction, context.Today)))
-                {
-                    foreach (var member in selectedMembers)
-                    {
-                        var share = JointSharePolicy.ResolveShareBasisPoints(shares, member.ProfileId, transaction.Date);
-                        AddCategoryExpense(
-                            totals,
-                            context,
-                            transaction,
-                            JointSharePolicy.Allocate(-transaction.AmountCents, share));
-                    }
-                }
-            }
-        }
-
-        return totals
-            .Where(pair => pair.Value > 0)
-            .OrderByDescending(pair => pair.Value)
-            .ThenBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
-            .Select(pair => new DashboardCategoryDto(pair.Key, pair.Value))
-            .ToArray();
-    }
-
-    private static void AddCategoryExpense(
-        IDictionary<string, long> totals,
-        DashboardReportContext context,
-        Transaction transaction,
-        long amountCents)
-    {
-        var name = transaction.CategoryId is { } categoryId
-            && context.CategoryNames.TryGetValue(categoryId, out var categoryName)
-                ? categoryName
-                : "Sin categoria";
-        var current = totals.TryGetValue(name, out var existing) ? existing : 0;
-        totals[name] = current + amountCents;
     }
 
     private static JointSummary CalculateJoints(DashboardReportContext context)

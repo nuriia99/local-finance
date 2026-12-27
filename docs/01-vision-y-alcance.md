@@ -52,7 +52,7 @@ El repositorio es público y contiene solo código, documentación y fixtures si
 - **Importación PDF:** subida, extracción automática sin plantillas (detecta tabla y columnas), staging, revisión, deduplicación y confirmación. El PDF no se conserva tras procesarlo. Si el PDF no trae texto, se rechaza con error claro al estar OCR fuera del MVP.
 - **Estado de actualización:** fecha del último import global y por institución; estado mensual al día/pendiente; aviso «tienes que actualizar los datos» cuando alguna institución activa no tiene import completado en el mes actual.
 - **Categorías y reglas:** categorías propias por ledger, reglas de categorización, corrección manual y métrica de acierto de reglas. Se incluye una categoría por defecto `Inversión` para gastos de aportación a inversión.
-- **Recomendación de categorías:** análisis local de conceptos e importes de los últimos movimientos para proponer nombres de categoría y movimientos de ejemplo; nunca crea ni asigna categorías sin confirmación.
+- **Recomendación de categorías:** un LLM local configurado en loopback analiza conceptos e importes de los últimos movimientos para proponer nombres de categoría y movimientos de ejemplo; nunca crea ni asigna categorías sin confirmación.
 - **Dashboard:** saldo personal, parte en conjunta, gastos recurrentes, gastos por categoría y total de gastos de todas las cuentas.
 - **Recurrentes:** planes manuales y detección de candidatos con criterios de concepto/importe, confirmación del usuario y nunca alta automática. El gasto recurrente de una conjunta es el gasto real de la conjunta, repartido según el porcentaje vigente.
 - **Transferencias:** internas y aportaciones a conjunta; planificación, registro manual o importado y conciliación.
@@ -99,7 +99,7 @@ Ejemplo 40/60: si tu porcentaje vigente es 40 %, un gasto nuevo de 350 € te im
 - Multidivisa y tipos de cambio.
 - Aplicación móvil, PWA, notificaciones y voz/chat.
 - Presupuestos, fiscalidad, deudas y planificación fiscal.
-- Categorización automática mediante modelo ML local; las recomendaciones de catálogo son heurísticas locales explicables.
+- Categorización automática por reglas; las recomendaciones de catálogo usan un LLM local en loopback y requieren confirmación. No se envían datos fuera del equipo.
 - OCR local en el MVP: se asume PDF con capa de texto; un PDF escaneado se rechaza con error claro. OCR queda como mejora futura si aparece un extracto escaneado.
 - Plantillas de extracción guardadas por el usuario: la extracción es automática sin plantillas.
 - Multiusuario real: los perfiles no son cuentas ni barreras de seguridad. Uso inicial: un único usuario de Windows con perfiles Personal y Demo.

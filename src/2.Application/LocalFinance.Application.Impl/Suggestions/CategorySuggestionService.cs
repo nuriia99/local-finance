@@ -1,9 +1,7 @@
-using System.Globalization;
-using System.Text;
-
 using LocalFinance.Application.Contracts.Finance;
 using LocalFinance.Application.Contracts.Suggestions;
 using LocalFinance.Domain.Categories;
+using LocalFinance.Domain.Ledgers;
 using LocalFinance.Domain.RepositoryContracts;
 using LocalFinance.Domain.Transactions;
 using LocalFinance.XCutting;
@@ -11,46 +9,66 @@ using LocalFinance.XCutting;
 namespace LocalFinance.Application.Impl.Suggestions;
 
 public sealed class CategorySuggestionService(
+    ICategorySuggestionModel suggestionModel,
     ICategoryRepository categories,
     ITransactionRepository transactions,
     ILedgerRepository ledgers,
     IUnitOfWork unitOfWork) : ICategorySuggestionService
 {
-    private static readonly (string Keyword, string CategoryName)[] Lexicon =
-    [
-        ("bizum", "Bizum"),
-        ("supermercado", "Compra comida"),
-        ("mercado", "Compra comida"),
-        ("campo", "Compra comida"),
-        ("mercadona", "Compra comida"),
-        ("carrefour", "Compra comida"),
-        ("lidl", "Compra comida"),
-        ("farmacia", "Salud"),
-        ("gasolinera", "Transporte"),
-        ("repsol", "Transporte"),
-        ("cepsa", "Transporte"),
-        ("renfe", "Transporte"),
-        ("alquiler", "Vivienda"),
-        ("hipoteca", "Vivienda"),
-        ("iberdrola", "Suministros"),
-        ("endesa", "Suministros"),
-        ("naturgy", "Suministros"),
-        ("netflix", "Ocio"),
-        ("spotify", "Ocio"),
-        ("cine", "Ocio"),
-        ("restaurante", "Ocio")
-    ];
-
-    private static readonly HashSet<string> StopWords =
-    [
-        "pago", "compra", "tarjeta", "transferencia", "recibo", "domiciliacion",
-        "movimiento", "cuota", "online", "debito", "credito", "datafono",
-        "operacion", "internet", "movil", "para", "desde", "sobre"
-    ];
-
-    public async Task<IReadOnlyList<CategorySuggestionDto>> ListAsync(
+    public async Task<OperationResult<IReadOnlyList<CategorySuggestionDto>>> ListAsync(
         DateOnly today,
         CancellationToken cancellationToken)
+    {
+        var data = await LoadCandidateDataAsync(today, cancellationToken);
+        if (data.Candidates.Count == 0)
+        {
+            return OperationResult<IReadOnlyList<CategorySuggestionDto>>.Success([]);
+        }
+
+        var modelResult = await suggestionModel.SuggestAsync(BuildRequest(data), cancellationToken);
+        if (modelResult.IsFailure)
+        {
+            return OperationResult<IReadOnlyList<CategorySuggestionDto>>.Failure(modelResult.Error!);
+        }
+
+        return OperationResult<IReadOnlyList<CategorySuggestionDto>>.Success(
+            BuildSuggestions(data, modelResult.Value!));
+    }
+
+    public async Task<OperationResult<CategoryDto>> AcceptAsync(
+        Guid ledgerId,
+        string name,
+        IReadOnlyCollection<Guid> transactionIds,
+        CancellationToken cancellationToken)
+    {
+        var nameError = ValidateName(name, out var normalizedName);
+        if (nameError is not null)
+        {
+            return OperationResult<CategoryDto>.Failure(nameError);
+        }
+
+        if (await ledgers.GetByIdAsync(ledgerId, cancellationToken) is null)
+        {
+            return OperationResult<CategoryDto>.Failure("ledger_not_found", "El ledger no existe.");
+        }
+
+        var matchingTransactions = await LoadMatchingTransactionsAsync(ledgerId, transactionIds, cancellationToken);
+        if (matchingTransactions.Length == 0)
+        {
+            return OperationResult<CategoryDto>.Failure("suggestion_transactions_invalid", "Los movimientos de ejemplo ya no estan disponibles.");
+        }
+
+        var category = await FindOrCreateCategoryAsync(ledgerId, normalizedName, cancellationToken);
+        foreach (var transaction in matchingTransactions)
+        {
+            transaction.AssignCategory(category.Id);
+        }
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return OperationResult<CategoryDto>.Success(new CategoryDto(category.Id, category.LedgerId, category.Name));
+    }
+
+    private async Task<CandidateData> LoadCandidateDataAsync(DateOnly today, CancellationToken cancellationToken)
     {
         var allLedgers = await ledgers.ListAsync(cancellationToken);
         var allCategories = await categories.ListAsync(cancellationToken);
@@ -64,49 +82,55 @@ public sealed class CategorySuggestionService(
             .Take(500)
             .ToArray();
 
+        return new CandidateData(
+            allLedgers.ToDictionary(ledger => ledger.Id),
+            allCategories.GroupBy(category => category.LedgerId)
+                .ToDictionary(
+                    group => group.Key,
+                    group => group.Select(category => category.Name).ToHashSet(StringComparer.OrdinalIgnoreCase)),
+            candidates);
+    }
+
+    private static CategorySuggestionRequest BuildRequest(CandidateData data) =>
+        new(data.Candidates
+            .Select(transaction => new CategorySuggestionTransaction(
+                transaction.Id,
+                transaction.LedgerId,
+                data.Ledgers.GetValueOrDefault(transaction.LedgerId)?.Name ?? "Desconocido",
+                transaction.Date,
+                transaction.Description,
+                transaction.AmountCents))
+            .ToArray());
+
+    private static IReadOnlyList<CategorySuggestionDto> BuildSuggestions(
+        CandidateData data,
+        IReadOnlyList<CategorySuggestionProposal> proposals)
+    {
+        var candidatesById = data.Candidates.ToDictionary(transaction => transaction.Id);
+        var existingNames = data.CategoriesByLedger;
         var suggestions = new List<CategorySuggestionDto>();
-        foreach (var ledger in allLedgers)
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var proposal in proposals)
         {
-            var ledgerCategories = allCategories
-                .Where(category => category.LedgerId == ledger.Id)
-                .Select(category => category.Name)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var groups = new Dictionary<string, SuggestionGroup>(StringComparer.OrdinalIgnoreCase);
-
-            foreach (var transaction in candidates.Where(transaction => transaction.LedgerId == ledger.Id))
+            if (!IsValidProposal(proposal, data, candidatesById, seen, out var normalizedName, out var matched))
             {
-                var normalized = Normalize(transaction.Description);
-                var suggestionName = FindLexiconName(normalized);
-                var reason = "Concepto reconocido en el diccionario local.";
-                if (suggestionName is null)
-                {
-                    var token = ExtractRelevantToken(normalized);
-                    if (token is null)
-                    {
-                        continue;
-                    }
-
-                    suggestionName = ToTitleCase(token);
-                    reason = "Concepto repetido en movimientos recientes.";
-                }
-
-                if (ledgerCategories.Contains(suggestionName))
-                {
-                    continue;
-                }
-
-                if (!groups.TryGetValue(suggestionName, out var group))
-                {
-                    group = new SuggestionGroup(suggestionName, reason);
-                    groups[suggestionName] = group;
-                }
-
-                group.Transactions.Add(transaction);
+                continue;
             }
 
-            foreach (var group in groups.Values.Where(group => group.Transactions.Count >= 2))
+            if (existingNames.GetValueOrDefault(proposal.LedgerId)?.Contains(normalizedName) == true)
             {
-                var samples = group.Transactions
+                continue;
+            }
+
+            seen.Add($"{proposal.LedgerId:N}|{normalizedName}");
+            suggestions.Add(new CategorySuggestionDto(
+                proposal.LedgerId,
+                data.Ledgers[proposal.LedgerId].Name,
+                normalizedName,
+                string.IsNullOrWhiteSpace(proposal.Reason) ? "Sugerencia del modelo local." : proposal.Reason.Trim(),
+                matched.Sum(transaction => -transaction.AmountCents),
+                matched
                     .OrderByDescending(transaction => transaction.Date)
                     .Take(5)
                     .Select(transaction => new CategorySuggestionSampleDto(
@@ -114,16 +138,7 @@ public sealed class CategorySuggestionService(
                         transaction.Date,
                         transaction.Description,
                         transaction.AmountCents))
-                    .ToArray();
-
-                suggestions.Add(new CategorySuggestionDto(
-                    ledger.Id,
-                    ledger.Name,
-                    group.Name,
-                    group.Reason,
-                    group.Transactions.Sum(transaction => -transaction.AmountCents),
-                    samples));
-            }
+                    .ToArray()));
         }
 
         return suggestions
@@ -132,103 +147,89 @@ public sealed class CategorySuggestionService(
             .ToArray();
     }
 
-    public async Task<OperationResult<CategoryDto>> AcceptAsync(
-        Guid ledgerId,
-        string name,
-        IReadOnlyCollection<Guid> transactionIds,
-        CancellationToken cancellationToken)
+    private static bool IsValidProposal(
+        CategorySuggestionProposal proposal,
+        CandidateData data,
+        IReadOnlyDictionary<Guid, Transaction> candidatesById,
+        HashSet<string> seen,
+        out string normalizedName,
+        out IReadOnlyList<Transaction> matched)
+    {
+        normalizedName = proposal.Name?.Trim() ?? string.Empty;
+        matched = [];
+        if (string.IsNullOrWhiteSpace(normalizedName)
+            || normalizedName.Length > Category.MaxNameLength
+            || !data.Ledgers.ContainsKey(proposal.LedgerId)
+            || proposal.TransactionIds is null
+            || seen.Contains($"{proposal.LedgerId:N}|{normalizedName}"))
+        {
+            return false;
+        }
+
+        var validTransactions = proposal.TransactionIds
+            .Distinct()
+            .Select(id => candidatesById.GetValueOrDefault(id))
+            .Where(transaction => transaction is not null && transaction.LedgerId == proposal.LedgerId)
+            .Select(transaction => transaction!)
+            .ToArray();
+        if (validTransactions.Length == 0)
+        {
+            return false;
+        }
+
+        matched = validTransactions;
+        return true;
+    }
+
+    private static OperationError? ValidateName(string name, out string normalizedName)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
-            return OperationResult<CategoryDto>.Failure("category_name_required", "El nombre de la categoria es obligatorio.");
+            normalizedName = string.Empty;
+            return new OperationError("category_name_required", "El nombre de la categoria es obligatorio.");
         }
 
-        var trimmed = name.Trim();
-        if (trimmed.Length > Category.MaxNameLength)
+        normalizedName = name.Trim();
+        return normalizedName.Length > Category.MaxNameLength
+            ? new OperationError("category_name_too_long", $"El nombre no puede superar {Category.MaxNameLength} caracteres.")
+            : null;
+    }
+
+    private async Task<Category> FindOrCreateCategoryAsync(
+        Guid ledgerId,
+        string name,
+        CancellationToken cancellationToken)
+    {
+        var existing = (await categories.ListAsync(cancellationToken))
+            .FirstOrDefault(category => category.LedgerId == ledgerId
+                && string.Equals(category.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (existing is not null)
         {
-            return OperationResult<CategoryDto>.Failure("category_name_too_long", $"El nombre no puede superar {Category.MaxNameLength} caracteres.");
+            return existing;
         }
 
-        if (await ledgers.GetByIdAsync(ledgerId, cancellationToken) is null)
-        {
-            return OperationResult<CategoryDto>.Failure("ledger_not_found", "El ledger no existe.");
-        }
+        var category = Category.Create(ledgerId, name);
+        await categories.AddAsync(category, cancellationToken);
+        return category;
+    }
 
-        var allCategories = await categories.ListAsync(cancellationToken);
-        var category = allCategories.FirstOrDefault(item => item.LedgerId == ledgerId
-            && string.Equals(item.Name, trimmed, StringComparison.OrdinalIgnoreCase));
-
+    private async Task<Transaction[]> LoadMatchingTransactionsAsync(
+        Guid ledgerId,
+        IReadOnlyCollection<Guid> transactionIds,
+        CancellationToken cancellationToken)
+    {
         if (transactionIds.Count == 0)
         {
-            return OperationResult<CategoryDto>.Failure("suggestion_transactions_required", "La sugerencia no tiene movimientos de ejemplo.");
+            return [];
         }
 
-        var matchingTransactions = (await transactions.GetByIdsAsync(transactionIds, cancellationToken))
+        return (await transactions.GetByIdsAsync(transactionIds, cancellationToken))
             .Where(transaction => transaction.LedgerId == ledgerId && transaction.Kind == TransactionKind.Normal)
             .ToArray();
-        if (matchingTransactions.Length == 0)
-        {
-            return OperationResult<CategoryDto>.Failure("suggestion_transactions_invalid", "Los movimientos de ejemplo ya no estan disponibles.");
-        }
-
-        if (category is null)
-        {
-            category = Category.Create(ledgerId, trimmed);
-            await categories.AddAsync(category, cancellationToken);
-        }
-
-        foreach (var transaction in matchingTransactions)
-        {
-            transaction.AssignCategory(category.Id);
-        }
-
-        await unitOfWork.SaveChangesAsync(cancellationToken);
-        return OperationResult<CategoryDto>.Success(new CategoryDto(category.Id, category.LedgerId, category.Name));
     }
 
-    private static string? FindLexiconName(string normalized)
-    {
-        foreach (var (keyword, categoryName) in Lexicon)
-        {
-            if (normalized.Contains(keyword, StringComparison.Ordinal))
-            {
-                return categoryName;
-            }
-        }
-
-        return null;
-    }
-
-    private static string? ExtractRelevantToken(string normalized)
-    {
-        var words = normalized.Split([' ', ',', '.', ';', ':', '-', '/', '(', ')'], StringSplitOptions.RemoveEmptyEntries);
-        return words.FirstOrDefault(word => word.Length >= 4 && !StopWords.Contains(word));
-    }
-
-    private static string Normalize(string text)
-    {
-        var decomposed = text.Trim().ToLowerInvariant().Normalize(NormalizationForm.FormD);
-        var builder = new StringBuilder(decomposed.Length);
-        foreach (var character in decomposed)
-        {
-            if (CharUnicodeInfo.GetUnicodeCategory(character) != UnicodeCategory.NonSpacingMark)
-            {
-                builder.Append(character);
-            }
-        }
-
-        return builder.ToString();
-    }
-
-    private static string ToTitleCase(string value) =>
-        CultureInfo.InvariantCulture.TextInfo.ToTitleCase(value.ToLowerInvariant());
-
-    private sealed class SuggestionGroup(string name, string reason)
-    {
-        public string Name { get; } = name;
-
-        public string Reason { get; } = reason;
-
-        public List<Transaction> Transactions { get; } = [];
-    }
+    private sealed record CandidateData(
+        IReadOnlyDictionary<Guid, Ledger> Ledgers,
+        IReadOnlyDictionary<Guid, HashSet<string>> CategoriesByLedger,
+        IReadOnlyList<Transaction> Candidates);
 }

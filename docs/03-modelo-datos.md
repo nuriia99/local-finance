@@ -133,11 +133,12 @@ Categorías por ledger (confirmado). En el dashboard combinado se agrupa por `Sy
 No hay una tabla de sugerencias: se calculan bajo demanda y se muestran en la UI.
 
 - Ventana analizada: últimos 6 meses o 500 movimientos, lo que ocurra primero.
-- Se normalizan los conceptos y se agrupan por patrones repetidos (comercio, palabra dominante, tipo de operación) y bandas de importe.
-- Un lexicón local de categorías comunes ayuda a proponer nombres legibles: por ejemplo, mercado/supermercado/campo → `Compra comida`; pagos entre particulares → `Bizum`; suministros → `Facturas`.
+- Las propuestas las genera un **LLM local** configurado en loopback (`LocalFinance:Llm:Endpoint` y `LocalFinance:Llm:Model`); nunca se envían movimientos fuera del equipo.
+- La app prepara una lista JSON con `transactionId`, `ledgerId`, fecha, concepto e importe; el modelo devuelve propuestas de nombre, motivo y transacciones de ejemplo.
+- La app valida que el ledger existe, que el nombre es válido, que no duplica una categoría existente y que todos los `transactionId` pertenecen al mismo ledger y a movimientos candidatos.
 - `CategorySuggestion` (DTO): nombre propuesto, motivo y movimientos de ejemplo con fecha, concepto e importe.
-- El usuario acepta, renombra o descarta. Al aceptar, se crea la categoría en su ledger y, si confirma, se aplican a los movimientos de ejemplo. Nunca se crea ni asigna nada automáticamente.
-- Es un motor local explicable, sin APIs externas ni modelo ML obligatorio en el MVP.
+- El usuario acepta, renombra o descarta. Al aceptar, se crea la categoría en su ledger y se asignan los movimientos de ejemplo. Nunca se crea ni asigna nada automáticamente.
+- Si el LLM local no está configurado o falla, la UI muestra el error y no inventa sugerencias en código.
 
 ### 2.8 Inversiones (fase futura)
 

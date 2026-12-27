@@ -96,6 +96,8 @@ public sealed class CategoriesViewModel
     public IReadOnlyList<LedgerDto> Ledgers { get; init; } = [];
 
     public IReadOnlyList<CategorySuggestionDto> Suggestions { get; init; } = [];
+
+    public string? SuggestionError { get; init; }
 }
 
 public sealed class TransactionRowViewModel
