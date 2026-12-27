@@ -1,17 +1,5 @@
 namespace LocalFinance.Domain.Recurring;
 
-public enum RecurringPlanKind
-{
-    Expense,
-    Income,
-    Transfer
-}
-
-public enum RecurringCadence
-{
-    Monthly
-}
-
 public sealed class RecurringPlan
 {
     public const int MaxNameLength = 120;
