@@ -6,7 +6,7 @@ Local Finance es una aplicación para Windows que organiza movimientos, cuentas,
 
 El repositorio es público y contiene solo código, documentación y fixtures sintéticos. El código es agnóstico de banco: el nombre de la institución es una etiqueta del usuario, no código versionado. La extracción de PDFs es automática y no usa plantillas.
 
-**Estado:** F0 implementado. **F1a** implementado en esta rama: perfiles Personal/Demo, ledgers, conjunta con porcentaje editable, cuentas, instituciones, categorías, movimientos manuales y dashboard. Pendiente F1b: backup completo.
+**Estado:** F0, F1a y F1b implementados en esta rama: perfiles Personal/Demo, ledgers, conjunta con porcentaje editable, cuentas, instituciones, categorías, movimientos manuales, dashboard y backup completo cifrado con restauración.
 
 ## Decisiones clave
 
@@ -73,7 +73,7 @@ No es una obligación del lenguaje: es una decisión de aislamiento. El coste es
 
 - Se copia **toda la base SQLite**, no una selección de tablas.
 - **Si no ha cambiado ningún dato desde la última copia válida, no se crea una copia nueva.** Se compara un contador lógico `DataVersion` incrementado en cada escritura.
-- Cifrado autenticado con AES-256-GCM y clave maestra protegida con DPAPI; frase de recuperación offline.
+- Cifrado autenticado con AES-256-GCM y clave maestra protegida con DPAPI del usuario; si se pierde el perfil de Windows, el backup no se puede descifrar.
 - Frecuencia: al arrancar si la última copia tiene más de 24 h, tras importación (máximo una por hora) y manual; siempre saltando si no hay cambios.
 - Retención: 7 diarios, 4 semanales y 12 mensuales.
 - Restauración documentada y probada manualmente **cada mes**; no entra en tests de integración.

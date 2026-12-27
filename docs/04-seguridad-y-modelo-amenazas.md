@@ -20,7 +20,7 @@
 |---|---|---|
 | Base SQLite | `%LOCALAPPDATA%\LocalFinance\localfinance.db` | Alta: movimientos, saldos, categorías, nombres de instituciones, notas |
 | Backups | `%LOCALAPPDATA%\LocalFinance\backups\` | Alta: copia completa cifrada de la base |
-| Clave de backup y frase de recuperación | DPAPI / fuera del equipo | Crítica: sin ellas el backup no se restaura |
+| Clave de backup | DPAPI del usuario | Crítica: sin ella el backup no se restaura |
 | PDFs | Solo en memoria durante la importación | Alta mientras se procesa; no debe persistir |
 | Logs | Carpeta local | Media: no deben contener PII ni importes |
 | Certificado y clave privada | Almacén de certificados de Windows | Media-alta: suplantación local |
@@ -36,7 +36,7 @@
 5. Los PDFs vienen del usuario o del banco, pero se tratan como entrada no confiable.
 6. El repositorio no contiene datos reales, PDFs, claves, certificados ni nombres de bancos.
 7. El usuario acepta que no hay autenticación y que los perfiles no protegen de otros usuarios de Windows.
-8. La frase de recuperación del backup se guarda fuera del equipo; si se pierde, el backup es irrecuperable.
+8. La clave de backup está protegida con DPAPI del usuario; si se pierde el perfil de Windows, los backups no se pueden descifrar.
 
 Uso inicial: un único usuario de Windows con dos perfiles, **Personal** y **Demo**. No hay login ni separación de seguridad entre perfiles: cualquiera con acceso a esa sesión de Windows puede verlos. Si en el futuro se usan cuentas Windows distintas o más usuarios, habría que reintroducir autenticación y revisar el modelo; no es el caso decidido.
 
@@ -60,7 +60,7 @@ Uso inicial: un único usuario de Windows con dos perfiles, **Personal** y **Dem
 | Escaneo estático insuficiente | Falso negativo | Reducir superficie, revisar dependencias y PRs; no sustituye revisión |
 | Certificado/clave en repo | Suplantación local | Certificado en almacén Windows; clave privada nunca en git; regenerable |
 | Backup robado | Fuga de toda la base | Cifrado autenticado, ACL, ubicación fuera del repo |
-| Pérdida de la clave de backup | Backups irrecuperables | DPAPI + frase de recuperación offline documentada |
+| Pérdida de la clave de backup | Backups irrecuperables | Clave DPAPI del usuario; se documenta que no hay recuperación sin el perfil de Windows |
 | Dependencia comprometida | Código malicioso en build | Versiones estables, lock centralizado, revisión de dependencias |
 | Pérdida de disco | Pérdida de datos | Backup completo cifrado; prueba de restauración manual mensual |
 
@@ -130,7 +130,7 @@ Condiciones obligatorias:
 - Cifrado autenticado (AES-256-GCM o equivalente).
 - Clave maestra aleatoria de 256 bits.
 - Clave protegida con DPAPI del usuario y almacenada fuera del repo con ACL.
-- Frase de recuperación offline para restaurar si se pierde el perfil de Windows.
+- Clave maestra protegida con DPAPI del usuario; si se pierde el perfil de Windows, el backup no se puede descifrar.
 - La clave nunca se incluye dentro del backup ni en el repositorio.
 
 ### Cuándo no se copia

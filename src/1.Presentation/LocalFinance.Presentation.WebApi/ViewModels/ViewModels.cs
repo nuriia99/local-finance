@@ -1,3 +1,4 @@
+using LocalFinance.Application.Contracts.Backup;
 using LocalFinance.Application.Contracts.Dashboard;
 using LocalFinance.Application.Contracts.Finance;
 using LocalFinance.Application.Contracts.Ledgers;
@@ -16,6 +17,11 @@ public sealed class DashboardViewModel
     public DashboardDto? Dashboard { get; init; }
 
     public string? Error { get; init; }
+}
+
+public sealed class BackupViewModel
+{
+    public required BackupStatusDto Status { get; init; }
 }
 
 public sealed class ProfilesViewModel
