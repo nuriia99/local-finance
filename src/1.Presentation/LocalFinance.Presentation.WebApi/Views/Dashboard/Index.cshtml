@@ -58,6 +58,30 @@
         </div>
     </section>
 
+    @if (Model.Dashboard.Categories.Count > 0)
+    {
+        <section>
+            <h3>Gastos por categoria</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Categoria</th>
+                        <th>Importe</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var category in Model.Dashboard.Categories)
+                    {
+                        <tr>
+                            <td>@category.Name</td>
+                            <td>@($"{category.ExpensesCents / 100m:N2} €")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </section>
+    }
+
     @if (Model.Dashboard.Joints.Count > 0)
     {
         <section>

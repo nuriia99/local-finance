@@ -247,7 +247,7 @@ public sealed class ApplicationServiceTests
     public async Task Dashboard_should_apply_40_60_shares_without_double_counting()
     {
         var store = BuildDashboardStore();
-        var service = new DashboardService(store, store, store, store, store);
+        var service = new DashboardService(store, store, store, store, store, store);
         var first = store.Profiles.Single(profile => profile.Name == "Uno");
         var second = store.Profiles.Single(profile => profile.Name == "Dos");
 
@@ -259,12 +259,14 @@ public sealed class ApplicationServiceTests
         firstResult.Value.JointShareCents.Should().Be(2000);
         firstResult.Value.NetWorthCents.Should().Be(52000);
         firstResult.Value.CurrentMonthExpensesCents.Should().Be(24000);
+        firstResult.Value.Categories.Should().ContainSingle(category => category.Name == "Sin categoria" && category.ExpensesCents == 24000);
 
         bothResult.IsSuccess.Should().BeTrue();
         bothResult.Value!.PersonalBalanceCents.Should().Be(100000);
         bothResult.Value.JointShareCents.Should().Be(5000);
         bothResult.Value.NetWorthCents.Should().Be(105000);
         bothResult.Value.CurrentMonthExpensesCents.Should().Be(45000);
+        bothResult.Value.Categories.Should().ContainSingle(category => category.Name == "Sin categoria" && category.ExpensesCents == 45000);
     }
 
     [Fact]
@@ -274,7 +276,7 @@ public sealed class ApplicationServiceTests
         var real = Profile.CreateReal("Personal");
         var demo = Profile.CreateDemo();
         store.Profiles.AddRange([real, demo]);
-        var service = new DashboardService(store, store, store, store, store);
+        var service = new DashboardService(store, store, store, store, store, store);
 
         var result = await service.GetAsync([real.Id, demo.Id], Today, CancellationToken.None);
 

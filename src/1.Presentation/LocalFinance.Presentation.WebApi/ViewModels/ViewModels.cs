@@ -4,6 +4,7 @@ using LocalFinance.Application.Contracts.Finance;
 using LocalFinance.Application.Contracts.Imports;
 using LocalFinance.Application.Contracts.Ledgers;
 using LocalFinance.Application.Contracts.Profiles;
+using LocalFinance.Application.Contracts.Suggestions;
 using LocalFinance.Domain.Accounts;
 using LocalFinance.Domain.Transactions;
 
@@ -93,6 +94,8 @@ public sealed class CategoriesViewModel
     public IReadOnlyList<CategoryRowViewModel> Categories { get; init; } = [];
 
     public IReadOnlyList<LedgerDto> Ledgers { get; init; } = [];
+
+    public IReadOnlyList<CategorySuggestionDto> Suggestions { get; init; } = [];
 }
 
 public sealed class TransactionRowViewModel

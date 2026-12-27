@@ -4,12 +4,14 @@ using LocalFinance.Application.Contracts.Imports;
 using LocalFinance.Application.Contracts.Ledgers;
 using LocalFinance.Application.Contracts.Pdf;
 using LocalFinance.Application.Contracts.Profiles;
+using LocalFinance.Application.Contracts.Suggestions;
 using LocalFinance.Application.Impl.Dashboard;
 using LocalFinance.Application.Impl.Finance;
 using LocalFinance.Application.Impl.Imports;
 using LocalFinance.Application.Impl.Ledgers;
 using LocalFinance.Application.Impl.Pdf;
 using LocalFinance.Application.Impl.Profiles;
+using LocalFinance.Application.Impl.Suggestions;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -30,6 +32,7 @@ public static class DependencyInjection
         services.AddSingleton<ImportPreviewStore>();
         services.AddScoped<IPdfImportService, PdfImportService>();
         services.AddScoped<IUpdateStatusService, UpdateStatusService>();
+        services.AddScoped<ICategorySuggestionService, CategorySuggestionService>();
         return services;
     }
 }

@@ -10,7 +10,8 @@ public sealed class DashboardService(
     ILedgerRepository ledgers,
     IJointLedgerRepository jointLedgers,
     IAccountRepository accounts,
-    ITransactionRepository transactions) : IDashboardService
+    ITransactionRepository transactions,
+    ICategoryRepository categories) : IDashboardService
 {
     public async Task<OperationResult<DashboardDto>> GetAsync(
         IReadOnlyCollection<Guid> profileIds,
@@ -47,6 +48,7 @@ public sealed class DashboardService(
         var allTransactions = await transactions.ListAsync(cancellationToken);
         var allMembers = await jointLedgers.ListAllMembersAsync(cancellationToken);
         var allShares = await jointLedgers.ListAllSharesAsync(cancellationToken);
+        var allCategories = await categories.ListAsync(cancellationToken);
 
         var report = DashboardReportCalculator.Build(
             selectedProfiles,
@@ -56,6 +58,7 @@ public sealed class DashboardService(
             allTransactions,
             allMembers,
             allShares,
+            allCategories,
             today);
 
         return OperationResult<DashboardDto>.Success(report);

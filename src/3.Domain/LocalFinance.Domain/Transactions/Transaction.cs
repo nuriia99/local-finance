@@ -72,6 +72,16 @@ public sealed class Transaction
 
     public DateTimeOffset CreatedAt { get; private set; }
 
+    public void AssignCategory(Guid? categoryId)
+    {
+        if (Kind != TransactionKind.Normal)
+        {
+            throw new InvalidOperationException("Solo los movimientos normales pueden tener categoria.");
+        }
+
+        CategoryId = categoryId;
+    }
+
     public static Transaction CreateExpense(
         Guid ledgerId,
         Guid accountId,

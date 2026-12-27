@@ -11,6 +11,7 @@ internal static class DashboardResponseMapper
         long personalBalanceCents,
         long jointShareCents,
         long currentMonthExpensesCents,
+        IReadOnlyList<DashboardCategoryDto> categories,
         IReadOnlyList<DashboardJointDto> joints)
     {
         return new DashboardDto(
@@ -19,6 +20,7 @@ internal static class DashboardResponseMapper
             jointShareCents,
             personalBalanceCents + jointShareCents,
             currentMonthExpensesCents,
+            categories,
             joints);
     }
 

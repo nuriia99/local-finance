@@ -1,3 +1,4 @@
+using LocalFinance.Domain.Categories;
 using LocalFinance.Domain.Ledgers;
 using LocalFinance.Domain.Profiles;
 using LocalFinance.Domain.Transactions;
@@ -21,6 +22,8 @@ internal sealed class DashboardReportContext
     public required IReadOnlyDictionary<Guid, IReadOnlyList<JointMember>> MembersByLedger { get; init; }
 
     public required IReadOnlyDictionary<Guid, IReadOnlyList<JointShare>> SharesByLedger { get; init; }
+
+    public required IReadOnlyDictionary<Guid, string> CategoryNames { get; init; }
 
     public required HashSet<Guid> SelectedProfileIds { get; init; }
 

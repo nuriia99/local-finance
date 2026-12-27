@@ -153,6 +153,11 @@ internal sealed class FakeStore :
     Task<IReadOnlyList<Transaction>> ITransactionRepository.ListAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<Transaction>>(Transactions.ToArray());
 
+    Task<IReadOnlyList<Transaction>> ITransactionRepository.GetByIdsAsync(
+        IReadOnlyCollection<Guid> ids,
+        CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Transaction>>(Transactions.Where(transaction => ids.Contains(transaction.Id)).ToArray());
+
     Task ITransactionRepository.AddAsync(Transaction transaction, CancellationToken cancellationToken)
     {
         Transactions.Add(transaction);
