@@ -35,11 +35,6 @@ public sealed class ImportsViewModel
     public IReadOnlyList<InstitutionDto> Institutions { get; init; } = [];
 }
 
-public sealed class ImportPreviewViewModel
-{
-    public required PdfImportPreviewDto Preview { get; init; }
-}
-
 public sealed class UpdatesViewModel
 {
     public required UpdateStatusDto Status { get; init; }

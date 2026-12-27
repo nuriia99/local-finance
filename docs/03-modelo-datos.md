@@ -54,7 +54,9 @@ No hay tabla `Bank` con bancos conocidos, ni código de adaptadores, ni plantill
 
 - El worker no conoce instituciones: extrae texto/bloques/tablas de forma genérica.
 - La app detecta automáticamente la tabla de movimientos y sus columnas (fecha, concepto, importe, saldo) por cabeceras y formato.
-- No se guarda ninguna configuración de extracción por institución ni plantilla. El staging permite revisar/corregir filas antes de confirmar.
+- No se guarda ninguna configuración de extracción por institución ni plantilla. El staging permite revisar, editar, quitar o añadir filas antes de confirmar; los formatos de fecha y importe habituales se detectan sin código por banco.
+- Cabeceras reconocidas: fecha, concepto/descripción/detalle/movimiento, importe/monto/cantidad y saldo/balance; admite dos columnas de fecha y descripciones entre columnas.
+- Fechas admitidas: `dd/mm/aaaa`, `dd-mm-aa`, `dd.mm.aaaa`, `aaaa/mm/dd`, `aaaa-mm-dd` y mes abreviado (`dd MMM aaaa`). Importes admitidos: separadores español e inglés, signo delante o detrás, paréntesis para negativos y símbolos/códigos de moneda.
 - Si la confianza es baja, el import se marca para revisión; no se crea una plantilla.
 - El logo y la cabecera del banco se ignoran en el MVP; la validación de que el PDF corresponde a la institución queda como mejora futura.
 - No hay OCR en el MVP: se asume PDF con capa de texto. Un PDF escaneado se rechaza con error claro.

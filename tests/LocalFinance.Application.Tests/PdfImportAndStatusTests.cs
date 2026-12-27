@@ -34,7 +34,7 @@ public sealed class PdfImportAndStatusTests
         preview.IsSuccess.Should().BeTrue();
         preview.Value!.Transactions.Should().HaveCount(2);
 
-        var confirm = await service.ConfirmAsync(preview.Value.PreviewId, CancellationToken.None);
+        var confirm = await service.ConfirmAsync(preview.Value!.PreviewId, preview.Value.Transactions, CancellationToken.None);
         var duplicate = await service.PreviewAsync(account.Id, "extracto.pdf", pdf, CancellationToken.None);
 
         confirm.IsSuccess.Should().BeTrue();
@@ -42,6 +42,62 @@ public sealed class PdfImportAndStatusTests
         store.Transactions.Should().HaveCount(2);
         store.Transactions.Should().OnlyContain(transaction => transaction.ImportBatchId == store.ImportBatches[0].Id);
         duplicate.Error!.Code.Should().Be("pdf_already_imported");
+    }
+
+    [Fact]
+    public async Task Confirm_should_use_corrected_staging_rows()
+    {
+        var store = new FakeStore();
+        var ledger = Ledger.CreatePersonal(Guid.NewGuid());
+        var institution = Institution.Create(ledger.Id, "Banco Prueba");
+        var account = Account.Create(ledger.Id, institution.Id, "Cuenta", AccountType.Checking, 0);
+        store.Ledgers.Add(ledger);
+        store.Institutions.Add(institution);
+        store.Accounts.Add(account);
+        var service = BuildImportService(store);
+        var pdf = Encoding.ASCII.GetBytes("%PDF-1.4 dummy");
+        var preview = await service.PreviewAsync(account.Id, "extracto.pdf", pdf, CancellationToken.None);
+        var corrected = new ExtractedTransactionDto[]
+        {
+            new(new DateOnly(2026, 12, 1), "Supermercado corregido", -1500, 100000)
+        };
+
+        var confirm = await service.ConfirmAsync(preview.Value!.PreviewId, corrected, CancellationToken.None);
+
+        confirm.IsSuccess.Should().BeTrue();
+        store.ImportBatches.Should().ContainSingle(batch => batch.ExtractedCount == 1);
+        var transaction = store.Transactions.Should().ContainSingle().Subject;
+        transaction.Description.Should().Be("Supermercado corregido");
+        transaction.AmountCents.Should().Be(-1500);
+    }
+
+    [Fact]
+    public async Task Confirm_should_validate_rows_before_consuming_preview()
+    {
+        var store = new FakeStore();
+        var ledger = Ledger.CreatePersonal(Guid.NewGuid());
+        var institution = Institution.Create(ledger.Id, "Banco Prueba");
+        var account = Account.Create(ledger.Id, institution.Id, "Cuenta", AccountType.Checking, 0);
+        store.Ledgers.Add(ledger);
+        store.Institutions.Add(institution);
+        store.Accounts.Add(account);
+        var service = BuildImportService(store);
+        var pdf = Encoding.ASCII.GetBytes("%PDF-1.4 dummy");
+        var preview = await service.PreviewAsync(account.Id, "extracto.pdf", pdf, CancellationToken.None);
+
+        var empty = await service.ConfirmAsync(preview.Value!.PreviewId, [], CancellationToken.None);
+        var zeroAmount = await service.ConfirmAsync(
+            preview.Value.PreviewId,
+            [new ExtractedTransactionDto(new DateOnly(2026, 12, 1), "Cero", 0, null)],
+            CancellationToken.None);
+        var valid = await service.ConfirmAsync(
+            preview.Value.PreviewId,
+            [new ExtractedTransactionDto(new DateOnly(2026, 12, 1), "Valido", -100, null)],
+            CancellationToken.None);
+
+        empty.Error!.Code.Should().Be("import_rows_required");
+        zeroAmount.Error!.Code.Should().Be("import_row_invalid");
+        valid.IsSuccess.Should().BeTrue();
     }
 
     [Fact]
@@ -62,7 +118,7 @@ public sealed class PdfImportAndStatusTests
         var pdf = Encoding.ASCII.GetBytes("%PDF-1.4 dummy");
 
         var preview = await service.PreviewAsync(account.Id, "extracto.pdf", pdf, CancellationToken.None);
-        var confirm = await service.ConfirmAsync(preview.Value!.PreviewId, CancellationToken.None);
+        var confirm = await service.ConfirmAsync(preview.Value!.PreviewId, preview.Value.Transactions, CancellationToken.None);
 
         confirm.IsSuccess.Should().BeTrue();
         var expense = store.Transactions.Should().ContainSingle(transaction => transaction.Description == "Supermercado").Subject;
