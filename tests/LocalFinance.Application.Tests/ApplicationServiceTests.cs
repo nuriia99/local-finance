@@ -127,7 +127,7 @@ public sealed class ApplicationServiceTests
         var first = Profile.CreateReal("Uno");
         var second = Profile.CreateReal("Dos");
         store.Profiles.AddRange([first, second]);
-        var service = new LedgerService(store, store, store, store, store);
+        var service = new LedgerService(store, store, store, store, store, new JointLedgerValidator(store, store, store));
 
         var result = await service.CreateJointAsync(
             "Piso",
@@ -154,7 +154,7 @@ public sealed class ApplicationServiceTests
         var real = Profile.CreateReal("Uno");
         var demo = Profile.CreateDemo();
         store.Profiles.AddRange([real, demo]);
-        var service = new LedgerService(store, store, store, store, store);
+        var service = new LedgerService(store, store, store, store, store, new JointLedgerValidator(store, store, store));
 
         var result = await service.CreateJointAsync("Piso", real.Id, demo.Id, 50, 50, Today, Today, CancellationToken.None);
 
@@ -178,7 +178,7 @@ public sealed class ApplicationServiceTests
             new JointShare(Guid.NewGuid(), joint.Id, first.Id, 5000, Today, DateTimeOffset.UtcNow),
             new JointShare(Guid.NewGuid(), joint.Id, second.Id, 5000, Today, DateTimeOffset.UtcNow)
         ]);
-        var service = new LedgerService(store, store, store, store, store);
+        var service = new LedgerService(store, store, store, store, store, new JointLedgerValidator(store, store, store));
 
         var future = Today.AddDays(1);
         var success = await service.ChangeJointSharesAsync(
@@ -225,7 +225,7 @@ public sealed class ApplicationServiceTests
     public async Task Transfer_service_should_create_two_legs_for_joint_contribution()
     {
         var store = BuildJointContributionStore(out var profile, out var personalLedger, out var jointLedger, out var personalAccount, out var jointAccount);
-        var service = new TransactionService(store, store, store, store, store, store, store, new CategorizationRuleApplier(new RuleMatchRecorder(store)));
+        var service = new TransactionService(store, store, store, store, store, new CategorizationRuleApplier(new RuleMatchRecorder(store)), new TransferValidator(store, store, store));
 
         var result = await service.AddTransferAsync(
             personalAccount.Id,
@@ -242,6 +242,41 @@ public sealed class ApplicationServiceTests
         store.Transactions.Should().Contain(transaction => transaction.LedgerId == personalLedger.Id && transaction.AmountCents == -40000);
         store.Transactions.Should().Contain(transaction => transaction.LedgerId == jointLedger.Id && transaction.AmountCents == 40000);
         store.Members.Should().Contain(jointMember => jointMember.ProfileId == profile.Id && jointMember.LedgerId == jointLedger.Id);
+    }
+
+    [Fact]
+    public async Task Transfer_service_should_reject_invalid_transfer_policies()
+    {
+        var store = BuildJointContributionStore(out _, out _, out _, out var personalAccount, out var jointAccount);
+        var service = new TransactionService(
+            store,
+            store,
+            store,
+            store,
+            store,
+            new CategorizationRuleApplier(new RuleMatchRecorder(store)),
+            new TransferValidator(store, store, store));
+
+        var internalAcrossLedgers = await service.AddTransferAsync(
+            personalAccount.Id,
+            jointAccount.Id,
+            TransferKind.Internal,
+            Today,
+            "Interna",
+            1000,
+            CancellationToken.None);
+        var wrongContributionDirection = await service.AddTransferAsync(
+            jointAccount.Id,
+            personalAccount.Id,
+            TransferKind.JointContribution,
+            Today,
+            "Aportacion",
+            1000,
+            CancellationToken.None);
+
+        internalAcrossLedgers.Error!.Code.Should().Be("internal_transfer_same_ledger");
+        wrongContributionDirection.Error!.Code.Should().Be("joint_contribution_invalid");
+        store.Transactions.Should().BeEmpty();
     }
 
     [Fact]

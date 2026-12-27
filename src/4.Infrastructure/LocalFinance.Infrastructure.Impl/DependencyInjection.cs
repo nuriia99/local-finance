@@ -13,6 +13,8 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace LocalFinance.Infrastructure.Impl;
 
@@ -60,7 +62,18 @@ public static class DependencyInjection
         services.AddScoped<ICategorizationRuleRepository, CategorizationRuleRepository>();
         services.AddScoped<IRuleMatchMetricRepository, RuleMatchMetricRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
-        services.AddScoped<IBackupService, BackupService>();
+        services.AddScoped<IBackupService>(provider =>
+        {
+            var storage = provider.GetRequiredService<IOptions<LocalStorageOptions>>().Value;
+            var paths = new BackupPaths(storage);
+            return new BackupService(
+                paths,
+                new BackupFileStore(paths),
+                new BackupStateStore(paths),
+                new BackupKeyStore(paths),
+                new SqliteBackupDatabase(paths),
+                provider.GetRequiredService<ILogger<BackupService>>());
+        });
         services.AddScoped<IPdfLayoutExtractor, PdfWorkerLayoutExtractor>();
         services.AddHostedService<DatabaseInitializer>();
         services.AddHostedService<AutomaticBackupService>();

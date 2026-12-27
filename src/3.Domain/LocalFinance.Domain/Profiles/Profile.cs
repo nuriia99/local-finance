@@ -1,11 +1,5 @@
 namespace LocalFinance.Domain.Profiles;
 
-public enum ProfileKind
-{
-    Real,
-    Demo
-}
-
 public sealed class Profile
 {
     public const int MaxNameLength = 80;

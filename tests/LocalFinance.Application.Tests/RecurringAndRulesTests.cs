@@ -203,9 +203,8 @@ public sealed class RecurringAndRulesTests
             store,
             store,
             store,
-            store,
-            store,
-            new CategorizationRuleApplier(new RuleMatchRecorder(store)));
+            new CategorizationRuleApplier(new RuleMatchRecorder(store)),
+            new TransferValidator(store, store, store));
 
         var result = await service.AddExpenseAsync(personalAccount.Id, null, Today, "Cargo Netflix", 1200, CancellationToken.None);
 
@@ -241,9 +240,8 @@ public sealed class RecurringAndRulesTests
             store,
             store,
             store,
-            store,
-            store,
-            new CategorizationRuleApplier(new RuleMatchRecorder(store)));
+            new CategorizationRuleApplier(new RuleMatchRecorder(store)),
+            new TransferValidator(store, store, store));
 
         var result = await service.AddExpenseAsync(personalAccount.Id, manualCategory.Id, Today, "Cargo Netflix", 1200, CancellationToken.None);
 
