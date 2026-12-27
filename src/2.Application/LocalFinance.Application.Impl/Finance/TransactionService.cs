@@ -1,7 +1,6 @@
 using LocalFinance.Application.Contracts.Finance;
+using LocalFinance.Application.Impl.Finance.Mappers;
 using LocalFinance.Application.Impl.Rules;
-using LocalFinance.Domain.Categories;
-using LocalFinance.Domain.Ledgers;
 using LocalFinance.Domain.RepositoryContracts;
 using LocalFinance.Domain.Transactions;
 using LocalFinance.XCutting;
@@ -11,12 +10,11 @@ namespace LocalFinance.Application.Impl.Finance;
 public sealed class TransactionService(
     ITransactionRepository transactions,
     IAccountRepository accounts,
-    ILedgerRepository ledgers,
-    IJointLedgerRepository jointLedgers,
     ICategoryRepository categories,
     IUnitOfWork unitOfWork,
     ICategorizationRuleRepository rules,
-    CategorizationRuleApplier ruleApplier) : ITransactionService
+    CategorizationRuleApplier ruleApplier,
+    TransferValidator transferValidator) : ITransactionService
 {
     public async Task<IReadOnlyList<TransactionDto>> ListAsync(CancellationToken cancellationToken)
     {
@@ -24,7 +22,7 @@ public sealed class TransactionService(
         return all
             .OrderByDescending(transaction => transaction.Date)
             .ThenByDescending(transaction => transaction.CreatedAt)
-            .Select(ToDto)
+            .Select(TransactionMapper.Map)
             .ToArray();
     }
 
@@ -34,10 +32,8 @@ public sealed class TransactionService(
         DateOnly date,
         string description,
         long amountCents,
-        CancellationToken cancellationToken)
-    {
-        return AddNormalAsync(accountId, categoryId, date, description, amountCents, isExpense: true, cancellationToken);
-    }
+        CancellationToken cancellationToken) =>
+        AddNormalAsync(accountId, categoryId, date, description, amountCents, isExpense: true, cancellationToken);
 
     public Task<OperationResult<TransactionDto>> AddIncomeAsync(
         Guid accountId,
@@ -45,10 +41,8 @@ public sealed class TransactionService(
         DateOnly date,
         string description,
         long amountCents,
-        CancellationToken cancellationToken)
-    {
-        return AddNormalAsync(accountId, categoryId, date, description, amountCents, isExpense: false, cancellationToken);
-    }
+        CancellationToken cancellationToken) =>
+        AddNormalAsync(accountId, categoryId, date, description, amountCents, isExpense: false, cancellationToken);
 
     public async Task<OperationResult> AddTransferAsync(
         Guid fromAccountId,
@@ -59,70 +53,32 @@ public sealed class TransactionService(
         long amountCents,
         CancellationToken cancellationToken)
     {
-        if (amountCents <= 0)
+        var inputError = TransactionInputValidator.ValidateAmountAndDescription(amountCents, description);
+        if (inputError is not null)
         {
-            return OperationResult.Failure("transaction_amount_invalid", "El importe debe ser mayor que cero.");
+            return OperationResult.Failure(inputError);
         }
 
-        var descriptionError = ValidateDescription(description);
-        if (descriptionError is not null)
+        var contextResult = await transferValidator.ValidateAsync(fromAccountId, toAccountId, transferKind, cancellationToken);
+        if (contextResult.IsFailure)
         {
-            return OperationResult.Failure(descriptionError);
+            return OperationResult.Failure(contextResult.Error!);
         }
 
-        if (fromAccountId == toAccountId)
-        {
-            return OperationResult.Failure("transfer_same_account", "La cuenta de origen y destino deben ser distintas.");
-        }
-
-        var fromAccount = await accounts.GetByIdAsync(fromAccountId, cancellationToken);
-        var toAccount = await accounts.GetByIdAsync(toAccountId, cancellationToken);
-        if (fromAccount is null || toAccount is null)
-        {
-            return OperationResult.Failure("account_not_found", "Una de las cuentas no existe.");
-        }
-
-        var fromLedger = await ledgers.GetByIdAsync(fromAccount.LedgerId, cancellationToken);
-        var toLedger = await ledgers.GetByIdAsync(toAccount.LedgerId, cancellationToken);
-        if (fromLedger is null || toLedger is null)
-        {
-            return OperationResult.Failure("ledger_not_found", "El ledger de una cuenta no existe.");
-        }
-
-        if (transferKind == TransferKind.JointContribution)
-        {
-            if (fromLedger.Kind != LedgerKind.Personal || toLedger.Kind != LedgerKind.Joint)
-            {
-                return OperationResult.Failure("joint_contribution_invalid", "La aportacion debe salir de un ledger personal y entrar en una conjunta.");
-            }
-
-            if (fromLedger.OwnerProfileId is not { } ownerId ||
-                !await jointLedgers.IsMemberAsync(toLedger.Id, ownerId, cancellationToken))
-            {
-                return OperationResult.Failure("joint_member_invalid", "El titular de la cuenta personal no es miembro de la conjunta.");
-            }
-        }
-        else
-        {
-            if (fromLedger.Id != toLedger.Id)
-            {
-                return OperationResult.Failure("internal_transfer_same_ledger", "Una transferencia interna debe mover dinero dentro del mismo ledger.");
-            }
-        }
-
+        var context = contextResult.Value!;
         var transferGroupId = Guid.NewGuid();
         var normalizedDescription = description.Trim();
         var outgoing = Transaction.CreateTransferLeg(
-            fromLedger.Id,
-            fromAccount.Id,
+            context.FromLedger.Id,
+            context.FromAccount.Id,
             date,
             normalizedDescription,
             -amountCents,
             transferGroupId,
             transferKind);
         var incoming = Transaction.CreateTransferLeg(
-            toLedger.Id,
-            toAccount.Id,
+            context.ToLedger.Id,
+            context.ToAccount.Id,
             date,
             normalizedDescription,
             amountCents,
@@ -143,15 +99,10 @@ public sealed class TransactionService(
         bool isExpense,
         CancellationToken cancellationToken)
     {
-        if (amountCents <= 0)
+        var inputError = TransactionInputValidator.ValidateAmountAndDescription(amountCents, description);
+        if (inputError is not null)
         {
-            return OperationResult<TransactionDto>.Failure("transaction_amount_invalid", "El importe debe ser mayor que cero.");
-        }
-
-        var descriptionError = ValidateDescription(description);
-        if (descriptionError is not null)
-        {
-            return OperationResult<TransactionDto>.Failure(descriptionError);
+            return OperationResult<TransactionDto>.Failure(inputError);
         }
 
         var account = await accounts.GetByIdAsync(accountId, cancellationToken);
@@ -160,13 +111,10 @@ public sealed class TransactionService(
             return OperationResult<TransactionDto>.Failure("account_not_found", "La cuenta no existe.");
         }
 
-        if (categoryId is { } categoryToUse)
+        var categoryError = await ValidateCategoryAsync(account.LedgerId, categoryId, cancellationToken);
+        if (categoryError is not null)
         {
-            var category = await categories.GetByIdAsync(categoryToUse, cancellationToken);
-            if (category is null || category.LedgerId != account.LedgerId)
-            {
-                return OperationResult<TransactionDto>.Failure("category_not_found", "La categoria no existe en el ledger de la cuenta.");
-            }
+            return OperationResult<TransactionDto>.Failure(categoryError);
         }
 
         var transaction = isExpense
@@ -175,45 +123,41 @@ public sealed class TransactionService(
 
         if (categoryId is null)
         {
-            var activeRules = (await rules.ListAsync(cancellationToken))
-                .Where(rule => rule.LedgerId == account.LedgerId && rule.IsActive)
-                .ToArray();
-            if (activeRules.Length > 0)
-            {
-                await ruleApplier.ApplyAsync([transaction], activeRules, cancellationToken);
-            }
+            await ApplyRulesAsync(transaction, account.LedgerId, cancellationToken);
         }
 
         await transactions.AddAsync(transaction, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        return OperationResult<TransactionDto>.Success(ToDto(transaction));
+        return OperationResult<TransactionDto>.Success(TransactionMapper.Map(transaction));
     }
 
-    private static OperationError? ValidateDescription(string description)
+    private async Task<OperationError?> ValidateCategoryAsync(
+        Guid ledgerId,
+        Guid? categoryId,
+        CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(description))
+        if (categoryId is not { } selectedCategoryId)
         {
-            return new OperationError("transaction_description_required", "La descripcion es obligatoria.");
+            return null;
         }
 
-        if (description.Trim().Length > Transaction.MaxDescriptionLength)
-        {
-            return new OperationError("transaction_description_too_long", $"La descripcion no puede superar {Transaction.MaxDescriptionLength} caracteres.");
-        }
-
-        return null;
+        var category = await categories.GetByIdAsync(selectedCategoryId, cancellationToken);
+        return category is null || category.LedgerId != ledgerId
+            ? new OperationError("category_not_found", "La categoria no existe en el ledger de la cuenta.")
+            : null;
     }
 
-    private static TransactionDto ToDto(Transaction transaction) =>
-        new(
-            transaction.Id,
-            transaction.LedgerId,
-            transaction.AccountId,
-            transaction.Date,
-            transaction.Description,
-            transaction.AmountCents,
-            transaction.Kind,
-            transaction.CategoryId,
-            transaction.TransferGroupId,
-            transaction.TransferKind);
+    private async Task ApplyRulesAsync(
+        Transaction transaction,
+        Guid ledgerId,
+        CancellationToken cancellationToken)
+    {
+        var activeRules = (await rules.ListAsync(cancellationToken))
+            .Where(rule => rule.LedgerId == ledgerId && rule.IsActive)
+            .ToArray();
+        if (activeRules.Length > 0)
+        {
+            await ruleApplier.ApplyAsync([transaction], activeRules, cancellationToken);
+        }
+    }
 }

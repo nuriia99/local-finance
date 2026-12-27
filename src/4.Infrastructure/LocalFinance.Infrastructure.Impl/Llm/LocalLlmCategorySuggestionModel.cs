@@ -1,6 +1,5 @@
 using System.Net.Http;
 using System.Text;
-using System.Text.Json;
 
 using LocalFinance.Application.Contracts.Suggestions;
 using LocalFinance.XCutting;
@@ -14,7 +13,6 @@ public sealed class LocalLlmCategorySuggestionModel(
     IOptions<LocalLlmOptions> options,
     ILogger<LocalLlmCategorySuggestionModel> logger) : ICategorySuggestionModel
 {
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(60) };
     private static readonly string SystemPrompt = CategorySuggestionPrompt.Load();
 
@@ -23,36 +21,16 @@ public sealed class LocalLlmCategorySuggestionModel(
         CancellationToken cancellationToken)
     {
         var settings = options.Value;
-        if (string.IsNullOrWhiteSpace(settings.Model)
-            || !Uri.TryCreate(settings.Endpoint, UriKind.Absolute, out var endpoint))
+        var endpointError = ValidateSettings(settings, out var endpoint);
+        if (endpointError is not null)
         {
-            return OperationResult<IReadOnlyList<CategorySuggestionProposal>>.Failure(
-                "category_llm_not_configured",
-                "El LLM local no esta configurado. Define LocalFinance:Llm:Model y el endpoint local.");
-        }
-
-        if (!endpoint.IsLoopback)
-        {
-            return OperationResult<IReadOnlyList<CategorySuggestionProposal>>.Failure(
-                "category_llm_must_be_local",
-                "El LLM de categorias debe ejecutarse en loopback; no se envian datos fuera del equipo.");
+            return OperationResult<IReadOnlyList<CategorySuggestionProposal>>.Failure(endpointError);
         }
 
         try
         {
-            var payload = new
-            {
-                model = settings.Model,
-                temperature = 0.1,
-                messages = new[]
-                {
-                    new { role = "system", content = SystemPrompt },
-                    new { role = "user", content = JsonSerializer.Serialize(request, JsonOptions) }
-                }
-            };
-
             using var content = new StringContent(
-                JsonSerializer.Serialize(payload, JsonOptions),
+                LocalLlmRequestBuilder.Build(settings.Model, SystemPrompt, request),
                 Encoding.UTF8,
                 "application/json");
             using var response = await Client.PostAsync(endpoint, content, cancellationToken);
@@ -65,10 +43,8 @@ public sealed class LocalLlmCategorySuggestionModel(
             }
 
             var body = await response.Content.ReadAsStringAsync(cancellationToken);
-            var text = ExtractMessageContent(body);
-            var json = ExtractJsonArray(text);
-            var proposals = JsonSerializer.Deserialize<List<CategorySuggestionProposal>>(json, JsonOptions) ?? [];
-            return OperationResult<IReadOnlyList<CategorySuggestionProposal>>.Success(proposals);
+            return OperationResult<IReadOnlyList<CategorySuggestionProposal>>.Success(
+                LocalLlmResponseParser.ParseProposals(body));
         }
         catch (OperationCanceledException)
         {
@@ -85,30 +61,27 @@ public sealed class LocalLlmCategorySuggestionModel(
         }
     }
 
-    private static string ExtractMessageContent(string body)
+    private static OperationError? ValidateSettings(
+        LocalLlmOptions settings,
+        out Uri endpoint)
     {
-        using var document = JsonDocument.Parse(body);
-        if (!document.RootElement.TryGetProperty("choices", out var choices)
-            || choices.ValueKind != JsonValueKind.Array
-            || choices.GetArrayLength() == 0
-            || !choices[0].TryGetProperty("message", out var message)
-            || !message.TryGetProperty("content", out var content))
+        endpoint = null!;
+        if (string.IsNullOrWhiteSpace(settings.Model)
+            || !Uri.TryCreate(settings.Endpoint, UriKind.Absolute, out var parsedEndpoint))
         {
-            throw new InvalidDataException("Respuesta del LLM sin content.");
+            return new OperationError(
+                "category_llm_not_configured",
+                "El LLM local no esta configurado. Define LocalFinance:Llm:Model y el endpoint local.");
         }
 
-        return content.GetString() ?? string.Empty;
-    }
-
-    private static string ExtractJsonArray(string text)
-    {
-        var start = text.IndexOf('[');
-        var end = text.LastIndexOf(']');
-        if (start < 0 || end <= start)
+        if (!parsedEndpoint.IsLoopback)
         {
-            throw new InvalidDataException("Respuesta del LLM sin array JSON.");
+            return new OperationError(
+                "category_llm_must_be_local",
+                "El LLM de categorias debe ejecutarse en loopback; no se envian datos fuera del equipo.");
         }
 
-        return text[start..(end + 1)];
+        endpoint = parsedEndpoint;
+        return null;
     }
 }

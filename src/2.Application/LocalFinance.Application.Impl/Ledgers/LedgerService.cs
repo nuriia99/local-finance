@@ -1,7 +1,7 @@
 using LocalFinance.Application.Contracts.Ledgers;
+using LocalFinance.Application.Impl.Ledgers.Mappers;
 using LocalFinance.Domain.Categories;
 using LocalFinance.Domain.Ledgers;
-using LocalFinance.Domain.Profiles;
 using LocalFinance.Domain.RepositoryContracts;
 using LocalFinance.XCutting;
 
@@ -12,7 +12,8 @@ public sealed class LedgerService(
     IJointLedgerRepository jointLedgers,
     IProfileRepository profiles,
     ICategoryRepository categories,
-    IUnitOfWork unitOfWork) : ILedgerService
+    IUnitOfWork unitOfWork,
+    JointLedgerValidator validator) : ILedgerService
 {
     public async Task<IReadOnlyList<LedgerDto>> ListAsync(CancellationToken cancellationToken)
     {
@@ -22,7 +23,7 @@ public sealed class LedgerService(
         return all
             .OrderBy(ledger => ledger.Kind == LedgerKind.Demo ? 2 : ledger.Kind == LedgerKind.Joint ? 1 : 0)
             .ThenBy(ledger => ledger.Name, StringComparer.OrdinalIgnoreCase)
-            .Select(ledger => ToDto(ledger, profileMap))
+            .Select(ledger => LedgerMapper.Map(ledger, profileMap))
             .ToArray();
     }
 
@@ -40,12 +41,7 @@ public sealed class LedgerService(
         return shares
             .OrderBy(share => share.ProfileId)
             .ThenBy(share => share.ValidFrom)
-            .Select(share => new JointShareDto(
-                share.LedgerId,
-                share.ProfileId,
-                profileMap.GetValueOrDefault(share.ProfileId)?.Name ?? "Desconocido",
-                share.ShareBasisPoints,
-                share.ValidFrom))
+            .Select(share => JointShareMapper.Map(share, profileMap))
             .ToArray();
     }
 
@@ -59,78 +55,45 @@ public sealed class LedgerService(
         DateOnly today,
         CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(name))
+        var validation = await validator.ValidateCreateAsync(
+            name,
+            member1Id,
+            member2Id,
+            share1BasisPoints,
+            share2BasisPoints,
+            effectiveFrom,
+            today,
+            cancellationToken);
+        if (validation.IsFailure)
         {
-            return OperationResult<LedgerDto>.Failure("ledger_name_required", "El nombre de la conjunta es obligatorio.");
+            return OperationResult<LedgerDto>.Failure(validation.Error!);
         }
 
-        var trimmed = name.Trim();
-        if (trimmed.Length > Ledger.MaxNameLength)
-        {
-            return OperationResult<LedgerDto>.Failure("ledger_name_too_long", $"El nombre no puede superar {Ledger.MaxNameLength} caracteres.");
-        }
-
-        if (member1Id == member2Id)
-        {
-            return OperationResult<LedgerDto>.Failure("joint_members_invalid", "La conjunta necesita dos miembros distintos.");
-        }
-
-        var member1 = await profiles.GetByIdAsync(member1Id, cancellationToken);
-        var member2 = await profiles.GetByIdAsync(member2Id, cancellationToken);
-        if (member1 is null || member2 is null)
-        {
-            return OperationResult<LedgerDto>.Failure("joint_member_not_found", "Uno de los miembros no existe.");
-        }
-
-        if (member1.Kind != ProfileKind.Real || member2.Kind != ProfileKind.Real)
-        {
-            return OperationResult<LedgerDto>.Failure("joint_member_must_be_real", "La conjunta solo admite perfiles reales.");
-        }
-
-        var shares = new Dictionary<Guid, int>
-        {
-            [member1Id] = share1BasisPoints,
-            [member2Id] = share2BasisPoints
-        };
-
-        var shareValidation = JointSharePolicy.ValidateNewShares([member1Id, member2Id], shares);
-        if (shareValidation.IsFailure)
-        {
-            return OperationResult<LedgerDto>.Failure(shareValidation.Error!);
-        }
-
-        var dateValidation = JointSharePolicy.ValidateEffectiveDate([], effectiveFrom, today);
-        if (dateValidation.IsFailure)
-        {
-            return OperationResult<LedgerDto>.Failure(dateValidation.Error!);
-        }
-
-        var ledger = Ledger.CreateJoint(trimmed);
-        var category = Category.CreateDefaultInvestment(ledger.Id);
+        var context = validation.Value!;
+        var ledger = Ledger.CreateJoint(context.Name);
         var joinedAt = DateTimeOffset.UtcNow;
-
         await ledgers.AddAsync(ledger, cancellationToken);
         await jointLedgers.AddMembersAsync(
             [
-                new JointMember(ledger.Id, member1Id, joinedAt),
-                new JointMember(ledger.Id, member2Id, joinedAt)
+                new JointMember(ledger.Id, context.Member1.Id, joinedAt),
+                new JointMember(ledger.Id, context.Member2.Id, joinedAt)
             ],
             cancellationToken);
         await jointLedgers.AddSharesAsync(
             [
-                new JointShare(Guid.NewGuid(), ledger.Id, member1Id, share1BasisPoints, effectiveFrom, DateTimeOffset.UtcNow),
-                new JointShare(Guid.NewGuid(), ledger.Id, member2Id, share2BasisPoints, effectiveFrom, DateTimeOffset.UtcNow)
+                new JointShare(Guid.NewGuid(), ledger.Id, context.Member1.Id, share1BasisPoints, effectiveFrom, joinedAt),
+                new JointShare(Guid.NewGuid(), ledger.Id, context.Member2.Id, share2BasisPoints, effectiveFrom, joinedAt)
             ],
             cancellationToken);
-        await categories.AddAsync(category, cancellationToken);
+        await categories.AddAsync(Category.CreateDefaultInvestment(ledger.Id), cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        var profileMap = new Dictionary<Guid, Profile>
+        var profileMap = new Dictionary<Guid, Domain.Profiles.Profile>
         {
-            [member1.Id] = member1,
-            [member2.Id] = member2
+            [context.Member1.Id] = context.Member1,
+            [context.Member2.Id] = context.Member2
         };
-        return OperationResult<LedgerDto>.Success(ToDto(ledger, profileMap));
+        return OperationResult<LedgerDto>.Success(LedgerMapper.Map(ledger, profileMap));
     }
 
     public async Task<OperationResult> ChangeJointSharesAsync(
@@ -143,41 +106,18 @@ public sealed class LedgerService(
         DateOnly today,
         CancellationToken cancellationToken)
     {
-        var ledger = await ledgers.GetByIdAsync(ledgerId, cancellationToken);
-        if (ledger is null || ledger.Kind != LedgerKind.Joint)
+        var validation = await validator.ValidateShareChangeAsync(
+            ledgerId,
+            member1Id,
+            share1BasisPoints,
+            member2Id,
+            share2BasisPoints,
+            effectiveDate,
+            today,
+            cancellationToken);
+        if (validation.IsFailure)
         {
-            return OperationResult.Failure("joint_ledger_not_found", "La conjunta no existe.");
-        }
-
-        if (member1Id == member2Id)
-        {
-            return OperationResult.Failure("joint_members_invalid", "La conjunta necesita dos miembros distintos.");
-        }
-
-        var members = await jointLedgers.ListMembersAsync(ledgerId, cancellationToken);
-        var memberIds = members.Select(member => member.ProfileId).ToHashSet();
-        if (memberIds.Count != 2 || !memberIds.Contains(member1Id) || !memberIds.Contains(member2Id))
-        {
-            return OperationResult.Failure("joint_members_invalid", "Los miembros no pertenecen a esa conjunta.");
-        }
-
-        var shares = new Dictionary<Guid, int>
-        {
-            [member1Id] = share1BasisPoints,
-            [member2Id] = share2BasisPoints
-        };
-
-        var shareValidation = JointSharePolicy.ValidateNewShares(memberIds.ToArray(), shares);
-        if (shareValidation.IsFailure)
-        {
-            return shareValidation;
-        }
-
-        var history = await jointLedgers.ListSharesAsync(ledgerId, cancellationToken);
-        var dateValidation = JointSharePolicy.ValidateEffectiveDate(history, effectiveDate, today);
-        if (dateValidation.IsFailure)
-        {
-            return dateValidation;
+            return validation;
         }
 
         await jointLedgers.AddSharesAsync(
@@ -187,16 +127,6 @@ public sealed class LedgerService(
             ],
             cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
-
         return OperationResult.Success();
-    }
-
-    private static LedgerDto ToDto(Ledger ledger, IReadOnlyDictionary<Guid, Profile> profiles)
-    {
-        var ownerName = ledger.OwnerProfileId is { } ownerId
-            ? profiles.GetValueOrDefault(ownerId)?.Name
-            : null;
-
-        return new LedgerDto(ledger.Id, ledger.Kind, ledger.Name, ledger.OwnerProfileId, ownerName);
     }
 }

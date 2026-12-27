@@ -28,7 +28,7 @@ internal static class DashboardCategoryCalculator
     {
         foreach (var transaction in context.Transactions.Where(transaction =>
             personalLedgerIds.Contains(transaction.LedgerId)
-            && IsCurrentMonthExpense(transaction, context.Today)))
+            && DashboardExpensePolicy.IsCurrentMonthExpense(transaction, context.Today)))
         {
             AddExpense(totals, context, transaction, -transaction.AmountCents);
         }
@@ -58,7 +58,7 @@ internal static class DashboardCategoryCalculator
 
         var shares = context.SharesByLedger.GetValueOrDefault(joint.Id) ?? Array.Empty<JointShare>();
         var monthlyExpenses = (context.TransactionsByLedger.GetValueOrDefault(joint.Id) ?? Array.Empty<Transaction>())
-            .Where(transaction => IsCurrentMonthExpense(transaction, context.Today));
+            .Where(transaction => DashboardExpensePolicy.IsCurrentMonthExpense(transaction, context.Today));
 
         foreach (var transaction in monthlyExpenses)
         {
@@ -98,10 +98,4 @@ internal static class DashboardCategoryCalculator
             .ThenBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
             .Select(pair => new DashboardCategoryDto(pair.Key, pair.Value))
             .ToArray();
-
-    private static bool IsCurrentMonthExpense(Transaction transaction, DateOnly today) =>
-        transaction.Kind == TransactionKind.Normal
-        && transaction.AmountCents < 0
-        && transaction.Date.Year == today.Year
-        && transaction.Date.Month == today.Month;
 }

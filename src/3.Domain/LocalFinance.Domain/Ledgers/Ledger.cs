@@ -1,12 +1,5 @@
 namespace LocalFinance.Domain.Ledgers;
 
-public enum LedgerKind
-{
-    Personal,
-    Joint,
-    Demo
-}
-
 public sealed class Ledger
 {
     public const int MaxNameLength = 80;

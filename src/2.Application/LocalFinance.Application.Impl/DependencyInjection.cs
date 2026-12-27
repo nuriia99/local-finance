@@ -27,13 +27,18 @@ public static class DependencyInjection
     {
         services.AddScoped<IProfileService, ProfileService>();
         services.AddScoped<ILedgerService, LedgerService>();
+        services.AddScoped<JointLedgerValidator>();
         services.AddScoped<IInstitutionService, InstitutionService>();
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<ICategoryService, CategoryService>();
         services.AddScoped<ITransactionService, TransactionService>();
+        services.AddScoped<TransferValidator>();
         services.AddScoped<IDashboardService, DashboardService>();
         services.AddScoped<IPdfStatementExtractor, AutomaticStatementExtractor>();
         services.AddSingleton<ImportPreviewStore>();
+        services.AddScoped<ImportPreviewStore>();
+        services.AddScoped<PdfImportPreviewer>();
+        services.AddScoped<PdfImportConfirmer>();
         services.AddScoped<IPdfImportService, PdfImportService>();
         services.AddScoped<IUpdateStatusService, UpdateStatusService>();
         services.AddScoped<CategorySuggestionDataLoader>();

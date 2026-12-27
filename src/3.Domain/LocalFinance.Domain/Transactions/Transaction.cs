@@ -1,24 +1,5 @@
 namespace LocalFinance.Domain.Transactions;
 
-public enum TransactionKind
-{
-    Normal,
-    Transfer
-}
-
-public enum TransferKind
-{
-    Internal,
-    JointContribution
-}
-
-public enum CategorySource
-{
-    None,
-    Manual,
-    Rule
-}
-
 public sealed class Transaction
 {
     public const int MaxDescriptionLength = 200;

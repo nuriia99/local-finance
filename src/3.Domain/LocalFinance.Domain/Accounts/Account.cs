@@ -1,14 +1,5 @@
 namespace LocalFinance.Domain.Accounts;
 
-public enum AccountType
-{
-    Checking,
-    Savings,
-    Card,
-    Cash,
-    Other
-}
-
 public sealed class Account
 {
     public const int MaxNameLength = 100;

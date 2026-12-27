@@ -151,18 +151,25 @@ public sealed class PdfImportAndStatusTests
         status.Institutions.Single(institution => institution.InstitutionId == updated.Id).IsPending.Should().BeFalse();
     }
 
-    private static PdfImportService BuildImportService(FakeStore store) =>
-        new(
-            store,
-            store,
+    private static PdfImportService BuildImportService(FakeStore store)
+    {
+        var previewStore = new ImportPreviewStore();
+        var previewer = new PdfImportPreviewer(
             store,
             store,
             store,
             new StubLayoutExtractor(),
             new AutomaticStatementExtractor(),
-            new ImportPreviewStore(),
+            previewStore);
+        var confirmer = new PdfImportConfirmer(
+            previewStore,
+            store,
+            store,
+            store,
             store,
             new CategorizationRuleApplier(new RuleMatchRecorder(store)));
+        return new PdfImportService(previewer, confirmer);
+    }
 
     private sealed class StubLayoutExtractor : IPdfLayoutExtractor
     {
