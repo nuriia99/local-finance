@@ -6,6 +6,7 @@ using FluentAssertions;
 using LocalFinance.Application.Impl.Export;
 using LocalFinance.Domain.Accounts;
 using LocalFinance.Domain.Categories;
+using LocalFinance.Domain.Investments;
 using LocalFinance.Domain.Ledgers;
 using LocalFinance.Domain.Profiles;
 using LocalFinance.Domain.Transactions;
@@ -40,6 +41,8 @@ public sealed class ExportTests
         transaction.GetProperty("description").GetString().Should().Be("Cafe, \"bar\"");
         transaction.GetProperty("amountCents").GetInt64().Should().Be(-1234);
         transaction.GetProperty("categorySource").GetString().Should().Be("Manual");
+        root.GetProperty("investments").GetArrayLength().Should().Be(1);
+        root.GetProperty("investmentValuations").GetArrayLength().Should().Be(1);
     }
 
     [Fact]
@@ -78,6 +81,8 @@ public sealed class ExportTests
             store,
             store,
             store,
+            store,
+            store,
             store);
         return new ExportService(loader);
     }
@@ -100,6 +105,9 @@ public sealed class ExportTests
             "Cafe, \"bar\"",
             1234,
             category.Id));
+        var investment = Investment.Create(ledger.Id, "Fondo ejemplo", InvestmentKind.Fund);
+        store.Investments.Add(investment);
+        store.InvestmentValuations.Add(InvestmentValuation.Create(investment.Id, new DateOnly(2026, 12, 27), 150000));
         return store;
     }
 }

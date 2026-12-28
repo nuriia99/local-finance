@@ -125,6 +125,26 @@ internal static class JsonExportBuilder
                     metric.Period,
                     metric.Matched,
                     metric.ManualOverrides
+                }),
+            investments = data.Investments
+                .OrderBy(investment => investment.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(investment => new
+                {
+                    investment.Id,
+                    investment.LedgerId,
+                    investment.Kind,
+                    investment.Name,
+                    investment.CreatedAt
+                }),
+            investmentValuations = data.InvestmentValuations
+                .OrderBy(valuation => valuation.Date)
+                .Select(valuation => new
+                {
+                    valuation.Id,
+                    valuation.InvestmentId,
+                    valuation.Date,
+                    valuation.ValueCents,
+                    valuation.CreatedAt
                 })
         };
 

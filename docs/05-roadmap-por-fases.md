@@ -114,9 +114,13 @@
 
 **Criterio de salida:** build, tests unitarios y architecture tests en verde; `dotnet format --verify-no-changes`; app usable de principio a fin; repo revisado.
 
+## Implementado tras el MVP
+
+- Seguimiento de inversiones personales: aportado vs valor actual; solo ledgers `Personal`/`Demo` (ver `08-adr-inversiones.md`).
+- Aviso orientativo si el nombre de la institución no aparece en el texto del PDF.
+
 ## Backlog posterior
 
-- Seguimiento de inversiones personales: aportado vs valor actual; solo personales; fuera del MVP.
 - Validación fuerte de institución con logos (el aviso orientativo por nombre en el texto ya está implementado).
 - CSV de movimientos.
 - Categorización con modelo local y métrica de acierto del modelo.
