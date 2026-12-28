@@ -18,16 +18,16 @@ coverage/
 *.csproj.user
 
 # Local application data (never commit)
-data/
-Data/
-pdfs/
-PDFs/
-imports/
-exports/
-logs/
-backups/
-Backups/
-local-finance-data/
+/data/
+/Data/
+/pdfs/
+/PDFs/
+/imports/
+/exports/
+/logs/
+/backups/
+/Backups/
+/local-finance-data/
 *.db
 *.db-shm
 *.db-wal

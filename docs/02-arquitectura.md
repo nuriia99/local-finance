@@ -42,7 +42,7 @@ Un `Ledger` es una **partición de datos**: el conjunto al que pertenecen cuenta
 - `Ledger` **Demo**: pertenece al perfil demo.
 - `Ledger` **Joint**: es una cuenta conjunta, compartida por dos perfiles reales con reparto editable por porcentaje. Por defecto 50/50; puede ser 40/60 u otro que sume 100 %. Los cambios tienen fecha de vigencia.
 
-El uso inicial es un único usuario Windows con dos perfiles: **Mío** y **Demo**. La arquitectura permite crear más perfiles y ledgers si en el futuro hace falta, pero no es un objetivo del MVP. El demo solo se abre solo y nunca se mezcla con ledgers reales.
+El uso inicial es un único usuario Windows con dos perfiles: **Personal** y **Demo**. La arquitectura permite crear más perfiles y ledgers si en el futuro hace falta, pero no es un objetivo del MVP. El demo solo se abre solo y nunca se mezcla con ledgers reales.
 
 El usuario ve perfiles/ledgers; la base de datos separa por `Ledger`. Así una conjunta no se duplica en los dos perfiles y el demo no se mezcla con datos reales. Cada fila financiera lleva `LedgerId`; los repositorios reciben siempre un alcance de ledgers.
 
@@ -124,7 +124,7 @@ El repositorio no sabe qué banco usa el usuario y **no hay plantillas de extrac
   - normaliza fecha e importe a EUR y detecta la fila de cabecera.
 - Si la confianza es baja, marca el import para revisión en staging; el usuario puede corregir filas antes de confirmar, pero **no se guarda una plantilla** para futuras importaciones.
 - Los tests usan PDFs sintéticos genéricos; nunca extractos reales.
-- El logo, la cabecera y el nombre del banco se ignoran en el MVP. Más adelante se podría validar que el PDF corresponde a la institución seleccionada, pero no forma parte del MVP.
+- El logo, la cabecera y los datos del PDF no se guardan. Se busca el nombre de la institución en el texto extraído y, si no aparece, se muestra un aviso orientativo no bloqueante en el staging; la validación fuerte por logo queda fuera del MVP.
 
 Trade-off: al no guardar plantilla, un formato muy raro puede requerir corrección manual en staging o mejorar el motor. A cambio, el usuario no configura nada y el repo no revela ninguna entidad financiera.
 
@@ -152,7 +152,7 @@ Se copia la base SQLite **completa**, sin selección parcial de tablas. Los PDFs
 
 - Se genera una clave maestra aleatoria de 256 bits.
 - La clave se protege con DPAPI de usuario y se guarda fuera del repo con ACL restringida.
-- Se ofrece una **frase de recuperación** para guardar fuera del equipo; sin ella, un backup no se puede recuperar si se pierde el perfil de Windows.
+- La clave maestra se protege con DPAPI del usuario; si se pierde el perfil de Windows, el backup no se puede descifrar. No hay frase de recuperación en F1b.
 - El backup incluye un identificador de formato y versión; no incluye la clave.
 
 ### Cuándo se hace y cuándo no
@@ -285,13 +285,13 @@ Aplica la estructura obligatoria de AGENTS:
 | Riesgo | Impacto | Mitigación |
 |---|---|---|
 | Sin login | Cualquiera con acceso a tu sesión Windows ve todos los perfiles | Cuenta Windows personal, bloqueo, BitLocker; perfiles no son seguridad |
-| Backup con clave perdida | Backups irrecuperables | Frase de recuperación offline; documento de restauración |
+| Backup con clave perdida | Backups irrecuperables | Clave DPAPI del usuario; se documenta que sin el perfil de Windows no se descifra |
 | Backup dentro de 5 GB | Cuota | Compresión, retención 7/4/12 y aviso de cuota |
 | SQLite único | Un fallo de archivo afecta a todos los perfiles | ACL, BitLocker, backup completo cifrado |
 | Worker PDF | Más packaging y superficie de IPC | Proceso separado, sin red, límites, JSON validado |
 | Extracción automática | Un formato raro puede no detectarse bien | Motor de cabeceras/patrones + staging con corrección; si falla, queda para revisión |
 | Sin OCR | Un PDF escaneado no se podrá importar | Se rechaza con error claro; OCR queda fuera del MVP y se añade si aparece un extracto escaneado |
-| Recomendación de categorías | Sugerencia pobre o incorrecta | Motor local explicable + ejemplos de movimientos; siempre confirma el usuario |
+| Recomendación de categorías | Sugerencia pobre o incorrecta | LLM local en loopback + validación de IDs/ledger + ejemplos de movimientos; siempre confirma el usuario |
 | Solo unit tests | EF/SQLite, certificado, worker y backup sin cobertura real | Infraestructura fina; smoke manual documentado |
 | Repo público | Exposición de código y superficie de ataque | `pr-security`, `.gitignore`, sin datos/nombres de bancos |
 | Escaneo de puertas traseras | Falso negativo o falso positivo | Lista de APIs peligrosas + revisión humana; cualquier excepción se justifica en un PR revisado |
@@ -301,5 +301,5 @@ Aplica la estructura obligatoria de AGENTS:
 
 1. ¿Qué pasa si se borra un perfil que pertenece a una conjunta?
 2. ¿Qué categorías por defecto queremos además de `Inversión`?
-3. ¿Qué debe incluir la exportación/borrado?
+3. Exportación decidida en F5: JSON completo sin PDFs + CSV de movimientos (descarga sin cifrar fuera del repo).
 4. ¿Confirmas que todos los PDFs de extractos tendrán capa de texto? Si aparece uno escaneado, se rechazará sin OCR.

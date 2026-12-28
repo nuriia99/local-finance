@@ -1,2 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\5.XCutting\LocalFinance.XCutting\LocalFinance.XCutting.csproj" />
+  </ItemGroup>
 </Project>

@@ -1,0 +1,79 @@
+@using System.Globalization
+@model ImportPreviewViewModel
+@{
+    ViewData["Title"] = "Previsualizar importacion";
+    var rowCount = Model.Rows.Count(row => !row.Remove
+        && (row.Date is not null || !string.IsNullOrWhiteSpace(row.Description) || !string.IsNullOrWhiteSpace(row.Amount) || !string.IsNullOrWhiteSpace(row.Balance)));
+}
+
+<section>
+    <h2>Previsualizar importacion</h2>
+    <p>Cuenta: <strong>@Model.AccountName</strong> · Institucion: <strong>@Model.InstitutionName</strong> · Movimientos: <strong>@rowCount</strong></p>
+    <p>Revisa y corrige las filas antes de confirmar. Puedes editar fecha, concepto, importe y saldo, marcar filas para quitarlas o rellenar la fila vacia final. El PDF no se guarda.</p>
+    @if (Model.Error is not null)
+    {
+        <p class="error">@Model.Error</p>
+    }
+    @if (Model.InstitutionWarning is not null)
+    {
+        <p class="warning">@Model.InstitutionWarning</p>
+    }
+    <form method="post" asp-controller="Imports" asp-action="Confirm">
+        <input type="hidden" name="PreviewId" value="@Model.PreviewId" />
+        <input type="hidden" name="AccountName" value="@Model.AccountName" />
+        <input type="hidden" name="InstitutionName" value="@Model.InstitutionName" />
+        <input type="hidden" name="InstitutionWarning" value="@Model.InstitutionWarning" />
+        <table>
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Concepto</th>
+                    <th>Importe</th>
+                    <th>Saldo</th>
+                    <th>Quitar</th>
+                </tr>
+            </thead>
+            <tbody>
+                @for (var index = 0; index < Model.Rows.Count; index++)
+                {
+                    var row = Model.Rows[index];
+                    <tr>
+                        <td>
+                            <input type="date"
+                                   name="Rows[@index].Date"
+                                   value="@(row.Date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))" />
+                        </td>
+                        <td>
+                            <input type="text"
+                                   name="Rows[@index].Description"
+                                   value="@row.Description"
+                                   maxlength="200" />
+                        </td>
+                        <td>
+                            <input type="text"
+                                   name="Rows[@index].Amount"
+                                   value="@row.Amount"
+                                   inputmode="decimal" />
+                        </td>
+                        <td>
+                            <input type="text"
+                                   name="Rows[@index].Balance"
+                                   value="@row.Balance"
+                                   inputmode="decimal" />
+                        </td>
+                        <td>
+                            <input type="checkbox"
+                                   name="Rows[@index].Remove"
+                                   value="true"
+                                   checked="@row.Remove" />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        <div class="actions top-gap">
+            <button type="submit">Confirmar importacion</button>
+            <a asp-controller="Imports" asp-action="Index" class="secondary-link">Cancelar</a>
+        </div>
+    </form>
+</section>

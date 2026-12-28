@@ -1,0 +1,78 @@
+@model BackupViewModel
+@{
+    ViewData["Title"] = "Backup";
+}
+
+<section>
+    <h2>Backup</h2>
+    <p>Se copia toda la base SQLite cifrada. Los PDFs no se guardan y no entran en el backup.</p>
+    @if (Model.StorageUsage is { IsWarning: true } storageUsage)
+    {
+        <p class="@(storageUsage.IsBlocked ? "error" : "warning")">
+            @(storageUsage.IsBlocked
+                ? "Limite de 5 GB alcanzado: no se pueden crear backups nuevos."
+                : $"Uso de disco alto: {storageUsage.UsedBytes / (1024m * 1024m):N0} MB de {storageUsage.LimitBytes / (1024m * 1024m):N0} MB ({storageUsage.UsedPercent} %).")
+        </p>
+    }
+    <div class="metrics">
+        <div class="metric">
+            <span>Version de datos</span>
+            <strong>@Model.Status.CurrentDataVersion</strong>
+        </div>
+        <div class="metric">
+            <span>Ultima copia</span>
+            <strong>@(Model.Status.LastBackupAt?.ToString("g") ?? "Nunca")</strong>
+        </div>
+        <div class="metric">
+            <span>Cambios sin copiar</span>
+            <strong>@(Model.Status.HasChanges ? "Si" : "No")</strong>
+        </div>
+        @if (Model.StorageUsage is { } usage)
+        {
+            <div class="metric">
+                <span>Uso de disco</span>
+                <strong>@($"{usage.UsedBytes / (1024m * 1024m):N0} / {usage.LimitBytes / (1024m * 1024m):N0} MB")</strong>
+            </div>
+        }
+    </div>
+    <form method="post" asp-controller="Backup" asp-action="Create" class="top-gap">
+        <button type="submit">Crear backup ahora</button>
+    </form>
+</section>
+
+<section>
+    <h3>Copias disponibles</h3>
+    @if (Model.Status.Backups.Count == 0)
+    {
+        <p>No hay backups todavia.</p>
+    }
+    else
+    {
+        <table>
+            <thead>
+                <tr>
+                    <th>Archivo</th>
+                    <th>Fecha</th>
+                    <th>Tamano</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var backup in Model.Status.Backups)
+                {
+                    <tr>
+                        <td>@backup.FileName</td>
+                        <td>@backup.CreatedAt.ToLocalTime().ToString("g")</td>
+                        <td>@($"{backup.SizeBytes / 1024m:N1} KB")</td>
+                        <td>
+                            <form method="post" asp-controller="Backup" asp-action="Restore" class="inline">
+                                <input type="hidden" name="FileName" value="@backup.FileName" />
+                                <button type="submit">Restaurar</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>

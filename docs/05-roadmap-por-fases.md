@@ -31,22 +31,29 @@
 
 **Criterio de salida:** `start.cmd` abre la app con HTTPS local, crea la BD y muestra una página vacía; los tests pasan; el repo no contiene datos ni PDFs; `pr-security` está configurado.
 
-## F1 — Perfiles, ledgers, cuentas, conjunta y backup
+## F1a — Perfiles, ledgers, cuentas, conjunta, categorías y movimientos manuales
 
-**Objetivo:** gestionar perfiles, ledgers y cuentas sin importar PDFs todavía.
+**Objetivo:** gestionar la estructura financiera local sin importar PDFs todavía.
 
-- `Profile` + `Ledger`: creación inicial de **Mío** y **Demo**; la arquitectura permite más; conjunta opcional.
+- `Profile` + `Ledger`: creación inicial de **Personal** y **Demo**; la arquitectura permite más; conjunta opcional.
 - Perfil demo obligatorio, editable y con reset para partir de cero; demo solo y nunca mezclado.
-- Borrado de perfil real: elimina todos sus datos; si pertenece a una conjunta, se bloquea hasta resolver la conjunta (regla pendiente).
-- Selector de ledgers: abrir cualquier conjunto de ledgers reales.
+- Borrado de perfil real: elimina todos sus datos; si pertenece a una conjunta, se bloquea hasta resolver la conjunta.
+- Selección de perfiles para abrir el dashboard; demo solo o perfiles reales, nunca mezclados.
 - Cuentas personales y conjuntas; dos miembros con reparto editable por porcentaje e histórico; por defecto 50/50; cambios con fecha de hoy o futura, nunca pasada; saldo inicial en EUR.
-- Instituciones definidas por el usuario; cadencia mensual fija (mes natural) con aviso «tienes que actualizar los datos» si hay pendientes.
-- Categorías y reglas por ledger; categoría `Inversión` por defecto.
-- Movimientos manuales, transferencias internas y aportaciones a conjunta como transferencia, no como gasto.
-- Dashboard mínimo: saldo personal, saldo de conjunta, parte según porcentaje vigente y gastos sin duplicar.
-- Backup completo de SQLite cifrado, retención 7/4/12, restauración documentada y mensual, y salto si `DataVersion` no cambió.
+- Instituciones definidas por el usuario (solo etiqueta); la cadencia mensual y el aviso de actualización se activan en F2.
+- Categorías por ledger; categoría `Inversión` por defecto. Reglas y métrica de acierto pasan a F3.
+- Movimientos manuales de gasto/ingreso, transferencias internas y aportaciones a conjunta como transferencia, no como gasto.
+- Dashboard mínimo: saldo personal, parte en conjunta según porcentaje vigente, gastos del mes sin duplicar y resumen de conjuntas.
 
-**Criterio de salida:** se pueden crear varios perfiles/ledgers y una conjunta, cambiar el reparto (por ejemplo 50/50 a 40/60) con vigencia futura sin alterar el histórico, registrar una aportación y un gasto conjunto, ver totales según el porcentaje vigente, resetear el demo y restaurar un backup completo. Un backup sin cambios no crea copia; el borrado de un perfil sin conjunta elimina todos sus datos.
+**Criterio de salida:** se pueden crear perfiles, una conjunta, cambiar el reparto con vigencia futura sin alterar el histórico, crear cuentas y categorías, registrar una aportación y un gasto conjunto, resetear el demo y ver totales correctos.
+
+## F1b — Backup completo de SQLite
+
+- Backup completo de la base SQLite, cifrado, retención 7/4/12, restauración documentada y mensual.
+- Salto si `DataVersion` no cambió; estado de última copia fuera de la BD.
+- Prueba de restauración manual documentada.
+
+**Criterio de salida:** se crea copia solo si hubo cambios y se restaura correctamente. Sin tests de integración; decisión de backup probada con tests unitarios y smoke manual.
 
 ## F2 — Importación PDF agnóstica y estado de actualización
 
@@ -62,21 +69,27 @@
 
 **Criterio de salida:** un PDF de prueba se procesa automáticamente sin plantilla, se revisa y aparece en la cuenta correcta sin guardar el PDF; la UI muestra qué instituciones están pendientes este mes y el aviso mensual.
 
-## F3 — Dashboard completo y recurrentes
+## F3a — Dashboard por categoría y recomendaciones de categorías
 
-**Objetivo:** que el dashboard responda a las preguntas de gasto y recurrencia.
+**Objetivo:** completar el desglose de gastos y proponer categorías útiles.
 
-- Dashboard por ledger y combinado de ledgers reales.
-- Gastos por categoría; gastos de conjunta repartidos según el porcentaje vigente de cada miembro seleccionado.
-- Tarjeta de saldo de conjunta y parte de cada miembro.
+- Dashboard con gastos por categoría, incluyendo la parte de conjuntas según porcentaje vigente.
+- Recomendación local de categorías a partir de conceptos e importes de los últimos movimientos, con movimientos de ejemplo.
+- El usuario acepta la sugerencia, se crea la categoría y se asignan los movimientos de ejemplo; nunca automático.
+- Aportaciones a inversión como gasto normal con categoría `Inversión`; sin seguimiento de cartera.
+
+**Criterio de salida:** el dashboard muestra gastos por categoría sin doble conteo y la app propone categorías con ejemplos sin crear nada sin confirmación.
+
+## F3b — Recurrentes y reglas de categorización
+
+**Objetivo:** detectar y gestionar gastos recurrentes y reglas.
+
 - Planes recurrentes manuales de gasto, ingreso y transferencia; conciliación con movimientos.
 - El gasto recurrente de una conjunta es el gasto real de la conjunta, no la aportación.
 - Detección de candidatos recurrentes: (mismo concepto + importe similar) o (concepto similar + mismo importe), 3 ocurrencias, 25–35 días, solo gastos, misma cuenta, excluyendo transferencias y aportaciones; confirmación del usuario, nunca alta automática.
-- Recomendación local de categorías a partir de conceptos e importes de los últimos movimientos, con movimientos de ejemplo; el usuario acepta, renombra o descarta.
-- Métrica de acierto de reglas de categorización.
-- Aportaciones a inversión como gasto normal con categoría `Inversión`; sin seguimiento de cartera.
+- Reglas de categorización y métrica de acierto.
 
-**Criterio de salida:** se distinguen gastos personales, gastos de conjunta según porcentaje vigente, aportaciones y compromisos recurrentes sin doble conteo; las aportaciones a inversión aparecen como gasto de categoría `Inversión`; la app propone categorías con ejemplos y no crea nada sin confirmación.
+**Criterio de salida:** se distinguen compromisos recurrentes sin doble conteo y las reglas de categorización tienen métrica.
 
 ## F4 — Mejoras de extracción automática y validación de institución
 
@@ -101,10 +114,14 @@
 
 **Criterio de salida:** build, tests unitarios y architecture tests en verde; `dotnet format --verify-no-changes`; app usable de principio a fin; repo revisado.
 
+## Implementado tras el MVP
+
+- Seguimiento de inversiones personales: aportado vs valor actual; solo ledgers `Personal`/`Demo` (ver `08-adr-inversiones.md`).
+- Aviso orientativo si el nombre de la institución no aparece en el texto del PDF.
+
 ## Backlog posterior
 
-- Seguimiento de inversiones personales: aportado vs valor actual; solo personales; fuera del MVP.
-- Validación de que el PDF corresponde a la institución seleccionada (logos/texto).
+- Validación fuerte de institución con logos (el aviso orientativo por nombre en el texto ya está implementado).
 - CSV de movimientos.
 - Categorización con modelo local y métrica de acierto del modelo.
 - Multidivisa con tipos manuales.
@@ -126,4 +143,4 @@
 | F2 | Confirmar que todos los PDFs tendrán capa de texto (sin OCR) |
 | F3 | Ninguna: recurrencia, recomendación de categorías y aportaciones a inversión definidas |
 | F4 | Validación de institución incluida o solo extracción |
-| F5 | Exportación/borrado: JSON, CSV, ambos |
+| F5 | Exportación/borrado: resuelto en F5 con JSON completo + CSV de movimientos; borrado de perfil bloqueado si está en conjunta |

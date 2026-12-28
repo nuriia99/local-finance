@@ -1,7 +1,7 @@
 # 04 — Seguridad y modelo de amenazas
 
 > Estado: borrador v0.4 · 2026-12-24
-> Cambios: backup completo cifrado; repo público con MIT; análisis de PR; PDFs sin persistencia; extracción automática sin plantillas; sin OCR; usuario único con perfiles Mío y Demo.
+> Cambios: backup completo cifrado; repo público con MIT; análisis de PR; PDFs sin persistencia; extracción automática sin plantillas; sin OCR; usuario único con perfiles Personal y Demo.
 
 ## 1. Modelo de seguridad
 
@@ -20,7 +20,7 @@
 |---|---|---|
 | Base SQLite | `%LOCALAPPDATA%\LocalFinance\localfinance.db` | Alta: movimientos, saldos, categorías, nombres de instituciones, notas |
 | Backups | `%LOCALAPPDATA%\LocalFinance\backups\` | Alta: copia completa cifrada de la base |
-| Clave de backup y frase de recuperación | DPAPI / fuera del equipo | Crítica: sin ellas el backup no se restaura |
+| Clave de backup | DPAPI del usuario | Crítica: sin ella el backup no se restaura |
 | PDFs | Solo en memoria durante la importación | Alta mientras se procesa; no debe persistir |
 | Logs | Carpeta local | Media: no deben contener PII ni importes |
 | Certificado y clave privada | Almacén de certificados de Windows | Media-alta: suplantación local |
@@ -36,9 +36,9 @@
 5. Los PDFs vienen del usuario o del banco, pero se tratan como entrada no confiable.
 6. El repositorio no contiene datos reales, PDFs, claves, certificados ni nombres de bancos.
 7. El usuario acepta que no hay autenticación y que los perfiles no protegen de otros usuarios de Windows.
-8. La frase de recuperación del backup se guarda fuera del equipo; si se pierde, el backup es irrecuperable.
+8. La clave de backup está protegida con DPAPI del usuario; si se pierde el perfil de Windows, los backups no se pueden descifrar.
 
-Uso inicial: un único usuario de Windows con dos perfiles, **Mío** y **Demo**. No hay login ni separación de seguridad entre perfiles: cualquiera con acceso a esa sesión de Windows puede verlos. Si en el futuro se usan cuentas Windows distintas o más usuarios, habría que reintroducir autenticación y revisar el modelo; no es el caso decidido.
+Uso inicial: un único usuario de Windows con dos perfiles, **Personal** y **Demo**. No hay login ni separación de seguridad entre perfiles: cualquiera con acceso a esa sesión de Windows puede verlos. Si en el futuro se usan cuentas Windows distintas o más usuarios, habría que reintroducir autenticación y revisar el modelo; no es el caso decidido.
 
 ## 4. Amenazas y mitigaciones
 
@@ -60,7 +60,7 @@ Uso inicial: un único usuario de Windows con dos perfiles, **Mío** y **Demo**.
 | Escaneo estático insuficiente | Falso negativo | Reducir superficie, revisar dependencias y PRs; no sustituye revisión |
 | Certificado/clave en repo | Suplantación local | Certificado en almacén Windows; clave privada nunca en git; regenerable |
 | Backup robado | Fuga de toda la base | Cifrado autenticado, ACL, ubicación fuera del repo |
-| Pérdida de la clave de backup | Backups irrecuperables | DPAPI + frase de recuperación offline documentada |
+| Pérdida de la clave de backup | Backups irrecuperables | Clave DPAPI del usuario; se documenta que no hay recuperación sin el perfil de Windows |
 | Dependencia comprometida | Código malicioso en build | Versiones estables, lock centralizado, revisión de dependencias |
 | Pérdida de disco | Pérdida de datos | Backup completo cifrado; prueba de restauración manual mensual |
 
@@ -115,13 +115,17 @@ Condiciones obligatorias:
 - Certificado local de confianza en el almacén del usuario Windows; clave privada fuera del repo.
 - Sin HTTP alternativo.
 - Aunque no haya login, se usa HTTPS para contexto seguro, cookies `Secure` de antiforgery y evitar avisos.
+- Antiforgery con cookie `HttpOnly`, `Secure` y `SameSite=Strict`; validación automática en métodos no seguros.
+- Middleware de cabeceras: CSP estricta sin `unsafe-inline`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, `Cross-Origin-Opener-Policy` y `Cache-Control: no-store`.
+- Las vistas Razor escapan por defecto y no usan estilos ni scripts inline.
+- Las exportaciones se descargan sin cifrar y el usuario decide la carpeta; la UI avisa de que contienen datos financieros.
 - El certificado se puede regenerar.
 
 ## 9. Backup completo cifrado
 
 ### Qué se copia
 
-- Toda la base SQLite: perfiles, ledgers, instituciones, cuentas, movimientos, categorías, reglas, recurrentes y configuración. No hay tablas de inversiones en el MVP.
+- Toda la base SQLite: perfiles, ledgers, instituciones, cuentas, movimientos, categorías, reglas, recurrentes, inversiones y valoraciones, y configuración.
 - No se copian PDFs porque no se almacenan.
 - No hay backup parcial por tablas.
 
@@ -130,7 +134,7 @@ Condiciones obligatorias:
 - Cifrado autenticado (AES-256-GCM o equivalente).
 - Clave maestra aleatoria de 256 bits.
 - Clave protegida con DPAPI del usuario y almacenada fuera del repo con ACL.
-- Frase de recuperación offline para restaurar si se pierde el perfil de Windows.
+- Clave maestra protegida con DPAPI del usuario; si se pierde el perfil de Windows, el backup no se puede descifrar.
 - La clave nunca se incluye dentro del backup ni en el repositorio.
 
 ### Cuándo no se copia
@@ -149,7 +153,7 @@ Condiciones obligatorias:
 - Manual desde la UI; si no hay cambios, se salta y se avisa.
 - Retención: 7 diarios, 4 semanales, 12 mensuales.
 - Sin servicio ni tarea programada: si la app no se abre, no hay backup.
-- Los backups cuentan para el límite de 5 GB.
+- Los backups cuentan para el límite de 5 GB; al alcanzarlo se bloquean nuevos backups e importaciones.
 
 ### Restauración
 
@@ -179,7 +183,7 @@ Aceptados explícitamente:
 Pendientes:
 
 - ¿BitLocker activo?
-- ¿Qué pasa si se borra un perfil que pertenece a una conjunta?
+- ¿Qué pasa si se borra un perfil que pertenece a una conjunta? Decidido en F5: se bloquea hasta resolver la conjunta.
 - ¿Qué categorías por defecto además de `Inversión`?
-- ¿Qué incluye la exportación/borrado?
+- **¿Qué incluye la exportación/borrado?** Decidido en F5: JSON completo sin PDFs y CSV de movimientos; el borrado de perfil se bloquea si pertenece a una conjunta.
 - ¿Se confirma que todos los PDFs tendrán capa de texto? Sin OCR, uno escaneado se rechaza.

@@ -20,11 +20,12 @@ El repositorio es público y contiene solo código, documentación y fixtures si
 | Sistema | Solo Windows 10/11 x64 |
 | Arranque | Manual mediante `start.cmd`; sin servicio, sin bandeja, sin autoarranque |
 | Acceso | **Sin login, sin Identity, sin MFA, sin sesiones de usuario** |
-| Perfiles | Inicialmente **Mío** y **Demo**; la arquitectura permite crear más perfiles/ledgers si hiciera falta |
+| Perfiles | Inicialmente **Personal** y **Demo**; la arquitectura permite crear más perfiles/ledgers si hiciera falta |
 | Ledgers | **Ledgers personales y conjuntos ilimitados**; se puede abrir cualquier conjunto de ledgers reales |
 | Reparto conjunta | **Editable por porcentaje**; el cambio solo aplica desde la fecha de vigencia (hoy o futura), nunca retroactivo; por defecto 50/50 |
 | Categorías | **Por ledger** (confirmado) |
-| Borrado de perfil | **Elimina todos los datos relacionados con ese perfil**; si participa en una conjunta, se debe resolver antes (pendiente de regla) |
+| Borrado de perfil | **Elimina todos los datos relacionados con ese perfil**; si participa en una conjunta, se bloquea hasta resolverla |
+| Exportación | **JSON completo sin PDFs + CSV de movimientos**; descarga sin cifrar fuera del repo |
 | Frontend | ASP.NET Core MVC + Razor + HTMX (confirmado) |
 | Demo | Perfil demo obligatorio, editable, con datos mock, PDFs de prueba y **reset para partir de cero**; nunca se mezcla con reales |
 | Persistencia | SQLite + EF Core; **una sola base de datos** para todos los perfiles |
@@ -46,17 +47,17 @@ El repositorio es público y contiene solo código, documentación y fixtures si
 
 ## 3. Alcance del MVP
 
-- **Perfiles y ledgers:** creación inicial de **Mío** y **Demo**; la arquitectura permite añadir más perfiles/ledgers personales y conjuntos; selector para abrir cualquier combinación de ledgers reales. El demo solo se abre solo.
+- **Perfiles y ledgers:** creación inicial de **Personal** y **Demo**; la arquitectura permite añadir más perfiles/ledgers personales y conjuntos; selector para abrir cualquier combinación de ledgers reales. El demo solo se abre solo.
 - **Bancos y cuentas:** el usuario define una institución con el nombre que quiera y crea cuentas personales o conjuntas; saldo inicial en EUR.
 - **Conjunta:** ledger compartido por dos miembros con reparto editable por porcentaje e histórico; por defecto 50/50; saldo visible aparte; gastos repartidos según el porcentaje vigente.
 - **Importación PDF:** subida, extracción automática sin plantillas (detecta tabla y columnas), staging, revisión, deduplicación y confirmación. El PDF no se conserva tras procesarlo. Si el PDF no trae texto, se rechaza con error claro al estar OCR fuera del MVP.
 - **Estado de actualización:** fecha del último import global y por institución; estado mensual al día/pendiente; aviso «tienes que actualizar los datos» cuando alguna institución activa no tiene import completado en el mes actual.
 - **Categorías y reglas:** categorías propias por ledger, reglas de categorización, corrección manual y métrica de acierto de reglas. Se incluye una categoría por defecto `Inversión` para gastos de aportación a inversión.
-- **Recomendación de categorías:** análisis local de conceptos e importes de los últimos movimientos para proponer nombres de categoría y movimientos de ejemplo; nunca crea ni asigna categorías sin confirmación.
+- **Recomendación de categorías:** un LLM local configurado en loopback analiza conceptos e importes de los últimos movimientos para proponer nombres de categoría y movimientos de ejemplo; nunca crea ni asigna categorías sin confirmación.
 - **Dashboard:** saldo personal, parte en conjunta, gastos recurrentes, gastos por categoría y total de gastos de todas las cuentas.
 - **Recurrentes:** planes manuales y detección de candidatos con criterios de concepto/importe, confirmación del usuario y nunca alta automática. El gasto recurrente de una conjunta es el gasto real de la conjunta, repartido según el porcentaje vigente.
 - **Transferencias:** internas y aportaciones a conjunta; planificación, registro manual o importado y conciliación.
-- **Inversiones:** fuera del MVP. Aportar 200 €/mes a inversión se registra como **gasto normal** de 200 € con categoría `Inversión`. El seguimiento de cartera y valor actual queda para una fase futura; cuando se haga, será solo personal.
+- **Inversiones:** una aportación a inversión se registra como **gasto normal** con categoría `Inversión`. Además, tras el MVP se añadió el seguimiento personal (aportado vs valor actual) mediante valoraciones manuales, solo en ledgers `Personal`/`Demo` (ver `08-adr-inversiones.md`).
 - **Demo:** datos mock completos, editable, con PDFs de prueba para ver el flujo y usarlo en el portfolio. Nunca se mezcla con perfiles reales.
 - **Backup de la base:** copia completa, cifrada, con retención y restauración documentada. Sin PDFs. Prueba de restauración mensual.
 - **Reset de demo:** permitido para partir de cero.
@@ -99,21 +100,21 @@ Ejemplo 40/60: si tu porcentaje vigente es 40 %, un gasto nuevo de 350 € te im
 - Multidivisa y tipos de cambio.
 - Aplicación móvil, PWA, notificaciones y voz/chat.
 - Presupuestos, fiscalidad, deudas y planificación fiscal.
-- Categorización automática mediante modelo ML local; las recomendaciones de catálogo son heurísticas locales explicables.
+- Categorización automática por reglas; las recomendaciones de catálogo usan un LLM local en loopback y requieren confirmación. No se envían datos fuera del equipo.
 - OCR local en el MVP: se asume PDF con capa de texto; un PDF escaneado se rechaza con error claro. OCR queda como mejora futura si aparece un extracto escaneado.
 - Plantillas de extracción guardadas por el usuario: la extracción es automática sin plantillas.
-- Multiusuario real: los perfiles no son cuentas ni barreras de seguridad. Uso inicial: un único usuario de Windows con perfiles Mío y Demo.
+- Multiusuario real: los perfiles no son cuentas ni barreras de seguridad. Uso inicial: un único usuario de Windows con perfiles Personal y Demo.
 - Adaptadores de banco con nombres o formatos concretos en el código.
-- Seguimiento de inversiones, valoración de cartera y rentabilidad (fase futura; en el MVP la aportación es gasto con categoría `Inversión`).
-- Validación de que el PDF corresponde a la institución seleccionada leyendo logos/texto (mejora futura).
+- Seguimiento de inversiones por operación, rentabilidad fina e importación CSV de inversiones (el seguimiento agregado de aportado vs valor actual ya está implementado en `08-adr-inversiones.md`).
+- Reconocimiento de logos o validación fuerte de institución: solo existe aviso orientativo si el nombre no aparece en el texto.
 - Inversiones en cuentas conjuntas (fuera de la fase futura inicial; cuando se hagan, solo personales).
 
 ## 7. Criterios de éxito
 
 - Un PDF de prueba o del usuario se procesa en el momento, se extraen movimientos automáticamente sin plantilla y el PDF se descarta.
-- Se pueden abrir cualquier combinación de los ledgers reales sin mezclar el demo; inicialmente existen Mío y Demo.
+- Se pueden abrir cualquier combinación de los ledgers reales sin mezclar el demo; inicialmente existen Personal y Demo.
 - El dashboard muestra por separado saldo personal, parte en conjunta y gastos totales; los gastos de conjunta se reparten según el porcentaje vigente sin duplicarse.
-- Las aportaciones a inversión se registran como gasto con categoría `Inversión`; no hay valoración de cartera en el MVP.
+- Las aportaciones a inversión se registran como gasto con categoría `Inversión`; en `/investments` se compara el aportado con el valor actual mediante valoraciones manuales en ledgers personales/demo.
 - El porcentaje de conjunta se puede cambiar con vigencia hoy o futura sin alterar el histórico.
 - La UI muestra la fecha del último import, qué instituciones están pendientes en el mes y un aviso mensual «tienes que actualizar los datos».
 - La app propone categorías (por ejemplo compra comida o pagos entre particulares) con movimientos de ejemplo y el usuario decide si las crea.
@@ -128,7 +129,7 @@ Ejemplo 40/60: si tu porcentaje vigente es 40 %, un gasto nuevo de 350 € te im
 
 ## 8. Preguntas abiertas que afectan al alcance
 
-- ¿Qué pasa si borras un perfil que pertenece a una conjunta: se bloquea hasta quitarlo, o se borra también la conjunta?
+- ¿Qué pasa si borras un perfil que pertenece a una conjunta? Decidido en F5: se bloquea hasta resolver la conjunta.
 - ¿Quieres un conjunto de categorías por defecto además de `Inversión`, o solo `Inversión` y el resto las creas tú?
-- ¿Qué debe incluir la exportación: JSON completo, CSV de movimientos, ambos?
+- **¿Qué debe incluir la exportación borrado?** Decidido en F5: JSON completo sin PDFs y CSV de movimientos; borrado de perfil bloqueado si pertenece a una conjunta.
 - ¿Se confirma que todos los PDFs de extractos tendrán capa de texto seleccionable? Si alguno es escaneado, se rechazará sin OCR.

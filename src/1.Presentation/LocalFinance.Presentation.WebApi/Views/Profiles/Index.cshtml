@@ -1,0 +1,54 @@
+@model ProfilesViewModel
+@{
+    ViewData["Title"] = "Perfiles";
+}
+
+<section>
+    <h2>Perfiles</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Nombre</th>
+                <th>Tipo</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var profile in Model.Profiles)
+            {
+                <tr>
+                    <td>@profile.Name</td>
+                    <td>@(profile.Kind == ProfileKind.Demo ? "Demo" : "Real")</td>
+                    <td>
+                        @if (profile.Kind == ProfileKind.Real)
+                        {
+                            <form method="post" asp-controller="Profiles" asp-action="Delete" class="inline">
+                                <input type="hidden" name="ProfileId" value="@profile.Id" />
+                                <button type="submit">Eliminar</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>
+
+<section>
+    <h3>Crear perfil</h3>
+    <form method="post" asp-controller="Profiles" asp-action="Create" class="stack">
+        <label>
+            Nombre
+            <input name="Name" required maxlength="80" />
+        </label>
+        <button type="submit">Crear</button>
+    </form>
+</section>
+
+<section>
+    <h3>Perfil demo</h3>
+    <p>El perfil demo se puede editar y resetear para partir de cero. No se mezcla con perfiles reales.</p>
+    <form method="post" asp-controller="Profiles" asp-action="ResetDemo">
+        <button type="submit">Resetear demo</button>
+    </form>
+</section>

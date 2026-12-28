@@ -6,7 +6,7 @@ Local Finance es una aplicación para Windows que organiza movimientos, cuentas,
 
 El repositorio es público y contiene solo código, documentación y fixtures sintéticos. El código es agnóstico de banco: el nombre de la institución es una etiqueta del usuario, no código versionado. La extracción de PDFs es automática y no usa plantillas.
 
-**Estado:** F0 implementado: esqueleto local, SQLite, HTTPS local y CI. Siguiente fase: F1. La PR está pendiente de aprobación humana.
+**Estado:** F0, F1a, F1b, F2, F3a, F3b, F4 y F5 implementados, más el seguimiento de inversiones personales: perfiles Personal/Demo, ledgers, conjunta con porcentaje editable, cuentas, instituciones, categorías, movimientos manuales, dashboard con gastos por categoría, backup cifrado y restauración, worker PDF automático sin plantillas, extracción con staging editable y corrección manual, importación con revisión, aviso mensual de actualización, recomendaciones de categorías, planes recurrentes con conciliación, reglas de categorización con métrica de acierto, exportación JSON/CSV, límite de 5 GB, hardening local e inversiones personales (aportado vs valor actual).
 
 ## Decisiones clave
 
@@ -15,19 +15,21 @@ El repositorio es público y contiene solo código, documentación y fixtures si
 | Plataforma | Windows 10/11 x64 |
 | Arranque | Manual con `start.cmd`; sin servicio ni autoarranque |
 | Acceso | Sin login, sin MFA y sin sesiones de usuario |
-| Perfiles y ledgers | Inicialmente Mío y Demo; la arquitectura permite más; borrar un perfil elimina sus datos |
+| Perfiles y ledgers | Inicialmente Personal y Demo; la arquitectura permite más; borrar un perfil elimina sus datos |
 | Categorías | Por ledger; categoría `Inversión` por defecto |
 | Recomendaciones | La app propone categorías con movimientos de ejemplo; el usuario decide |
 | Demo | Obligatorio, editable, reseteable y con PDFs de prueba; nunca se mezcla con reales |
 | Frontend | ASP.NET Core MVC + Razor + HTMX |
-| Inversiones | Fuera del MVP: aportar a inversión se registra como gasto con categoría `Inversión` |
+| Inversiones | Seguimiento personal: aportado (gastos con categoría `Inversión`) vs valor actual (última valoración manual); solo ledgers personales/demo |
 | Datos | Una sola base SQLite; separación lógica por `Ledger` |
 | Moneda | EUR |
 | Bancos | Agnóstico: el usuario solo define la institución; extracción automática sin plantillas ni nombres de bancos |
 | PDFs | Extracción automática solo con capa de texto; sin OCR en el MVP; se leen al subirlos y se descartan, sin guardar en BD ni disco |
 | Actualización | Cadencia mensual fija; aviso «tienes que actualizar los datos» si hay instituciones pendientes |
 | Backup | Base SQLite completa, cifrada; solo si cambia; 7 diarios / 4 semanales / 12 mensuales; restauración probada mensualmente |
-| Límite | 5 GB de datos de la app, incluyendo backups |
+| Límite | 5 GB de datos de la app, incluyendo backups; aviso al 90 % y bloqueo al 100 % |
+| Exportación | JSON completo sin PDFs y CSV de movimientos; descarga desde el navegador, sin cifrar y fuera del repo |
+| Seguridad local | HTTPS loopback, CSP estricta sin `unsafe-inline`, cabeceras de seguridad, antiforgery `SameSite=Strict` y cookies `Secure` |
 | HTTPS | Certificado local de confianza en loopback |
 | Tests | Unitarios y de arquitectura; sin tests de integración |
 | Seguridad PR | Workflow `pr-security` con mini auditoría de archivos/secretos y puertas traseras en cada PR |
@@ -57,6 +59,8 @@ El usuario ve perfiles/ledgers; la base separa por `Ledger`. Así la conjunta no
 
 La app habla con el worker por **stdin/stdout**: le envía los bytes del PDF y el worker devuelve un JSON genérico de texto/bloques/tablas. No hay HTTP, ni archivo persistente, ni acceso a SQLite. El worker se separa para que un PDF corrupto o malicioso no pueda tumbar la app ni tocar los datos; trabaja sin red y con límites de tiempo y memoria.
 
+La extracción reconoce cabeceras y columnas de forma genérica, varios formatos de fecha e importe y un staging editable donde puedes corregir, quitar o añadir movimientos antes de confirmar. Si el nombre de la institución seleccionada no aparece en el texto del PDF, el staging muestra un aviso orientativo sin bloquear la importación. El PDF se descarta siempre y nunca se guarda.
+
 No es una obligación del lenguaje: es una decisión de aislamiento. El coste es un proyecto adicional y un contrato que mantener.
 
 ## Privacidad y repositorio público
@@ -73,21 +77,38 @@ No es una obligación del lenguaje: es una decisión de aislamiento. El coste es
 
 - Se copia **toda la base SQLite**, no una selección de tablas.
 - **Si no ha cambiado ningún dato desde la última copia válida, no se crea una copia nueva.** Se compara un contador lógico `DataVersion` incrementado en cada escritura.
-- Cifrado autenticado con AES-256-GCM y clave maestra protegida con DPAPI; frase de recuperación offline.
+- Cifrado autenticado con AES-256-GCM y clave maestra protegida con DPAPI del usuario; si se pierde el perfil de Windows, el backup no se puede descifrar.
 - Frecuencia: al arrancar si la última copia tiene más de 24 h, tras importación (máximo una por hora) y manual; siempre saltando si no hay cambios.
 - Retención: 7 diarios, 4 semanales y 12 mensuales.
 - Restauración documentada y probada manualmente **cada mes**; no entra en tests de integración.
 - Los backups no incluyen PDFs y viven fuera del repositorio.
 
+## Exportación, borrado y límite de 5 GB
+
+- **Exportar datos** (menú `Exportar`) descarga un JSON completo sin PDFs y un CSV de movimientos con fecha, ledger, cuenta, concepto, importe, tipo y categoría. Las descargas no se cifran: el navegador decide dónde guardarlas y deben quedar fuera del repo.
+- **Borrar un perfil real** elimina todos sus datos relacionados. Si pertenece a una conjunta, el borrado se bloquea hasta resolver la conjunta.
+- La app mide el directorio de datos (base, backups, claves y temporales) y avisa al 90 % de 5 GB. Al alcanzar el 100 % se bloquean nuevas importaciones PDF y backups nuevos hasta liberar espacio.
+- El servidor envía CSP estricta sin `unsafe-inline`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, `Cache-Control: no-store` y cookies antiforgery `Secure`, `HttpOnly` y `SameSite=Strict`.
+
 ## Inversiones
 
-En el MVP no hay seguimiento de cartera. Una aportación a inversión, por ejemplo 200 €/mes, se registra como **gasto normal** de 200 € con categoría `Inversión`. El seguimiento de inversiones personales queda para una fase futura.
+Una aportación a inversión se sigue registrando como **gasto normal** con categoría `Inversión`. Además, en `/investments` puedes crear inversiones y registrar valoraciones manuales para comparar **aportado** frente a **valor actual**:
+
+- **Aportado:** suma de gastos normales con categoría `Inversión` del ledger.
+- **Valor actual:** última valoración manual de cada inversión; el total del ledger suma las últimas valoraciones.
+- **Diferencia:** valor actual − aportado.
+- Solo disponible en ledgers `Personal` y `Demo`; el dashboard no cambia y no hay doble conteo.
+- Las valoraciones no pueden ser negativas ni futuras. Detalle y decisiones en [ADR 08](docs/08-adr-inversiones.md).
 
 ## Gastos recurrentes y recomendaciones
 
-Un gasto recurrente se detecta como candidato si se cumple **(mismo concepto + importe similar) o (concepto similar + mismo importe)**, con al menos 3 ocurrencias mensuales (25–35 días), mismo gasto/cuenta, importe similar ±10 % y excluyendo transferencias, aportaciones y devoluciones. El usuario confirma o descarta; nunca se crea automáticamente.
+Un gasto recurrente se detecta como candidato si se cumple **(mismo concepto + importe similar) o (concepto similar + mismo importe)**, con al menos 3 ocurrencias mensuales (25–35 días), mismo gasto/cuenta, importe similar ±10 % y excluyendo transferencias, aportaciones, devoluciones y movimientos ya conciliados con un plan activo. El usuario confirma o descarta; nunca se crea automáticamente.
 
-La app también analiza conceptos e importes de los últimos movimientos para proponer categorías (por ejemplo `Compra comida` o `Bizum`) con movimientos de ejemplo. El usuario acepta, renombra o descarta; no se crea ni asigna nada sin confirmación.
+Los planes recurrentes manuales (gasto, ingreso y transferencia, incluidas aportaciones a conjunta) no crean movimientos ni se suman a los gastos del dashboard: se muestran como compromisos informativos y se concilian con movimientos reales del mes de su próxima fecha. El gasto recurrente de una conjunta es el gasto real de la conjunta.
+
+Las reglas de categorización aplican a movimientos normales sin categoría (al crear o importar, o al pulsar «Aplicar reglas»). Cada regla guarda aciertos, cambios manuales y una métrica mensual; si cambias a mano la categoría de un movimiento asignado por una regla, cuenta como cambio manual.
+
+La app envía los movimientos recientes a un **LLM local** configurado en loopback (`LocalFinance:Llm:Endpoint` y `LocalFinance:Llm:Model`) para que proponga categorías con movimientos de ejemplo. Nunca sale del equipo; la app valida las propuestas y tú aceptas o descartas. No se crea ni asigna nada sin confirmación. Si el LLM no está configurado, la UI muestra el error y no inventa sugerencias en código.
 
 ## Última actualización de datos
 
@@ -135,7 +156,7 @@ Stack:
 ```
 src/        1.Presentation · 2.Application · 3.Domain · 4.Infrastructure · 5.XCutting
 tests/      tests unitarios y de arquitectura por capa
-tools/      worker PDF (fase F2)
+tools/      LocalFinance.Tools.PdfWorker
 scripts/    check-sensitive.sh · check-backdoors.sh · setup-local-https.ps1
 .github/    workflows/ci.yml · workflows/pr-security.yml · pull_request_template.md
 docs/       visión, arquitectura, modelo de datos, seguridad y roadmap
@@ -149,7 +170,8 @@ docs/       visión, arquitectura, modelo de datos, seguridad y roadmap
 - [04 — Seguridad y modelo de amenazas](docs/04-seguridad-y-modelo-amenazas.md)
 - [05 — Roadmap por fases](docs/05-roadmap-por-fases.md)
 - [06 — stdin/stdout: publicador y worker PDF](docs/06-stdin-stdout-worker.md)
-- [07 — Mini auditoría de seguridad en cada PR](docs/07-validaciones-seguridad.md)
+- [07 - Mini auditoría de seguridad en cada PR](docs/07-validaciones-seguridad.md)
+- [08 - ADR: seguimiento de inversiones personales](docs/08-adr-inversiones.md)
 
 ## Sobre el proyecto
 

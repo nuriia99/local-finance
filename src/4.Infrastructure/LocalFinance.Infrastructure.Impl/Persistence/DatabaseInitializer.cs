@@ -21,6 +21,7 @@ public sealed class DatabaseInitializer(
         await using var scope = scopeFactory.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<LocalFinanceDbContext>();
         await dbContext.Database.MigrateAsync(cancellationToken);
+        await InitialDataSeeder.SeedAsync(dbContext, cancellationToken);
 
         logger.LogInformation("Local Finance database ready.");
     }
