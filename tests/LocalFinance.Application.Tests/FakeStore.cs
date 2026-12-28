@@ -2,6 +2,7 @@ using LocalFinance.Domain.Accounts;
 using LocalFinance.Domain.Categories;
 using LocalFinance.Domain.Imports;
 using LocalFinance.Domain.Institutions;
+using LocalFinance.Domain.Investments;
 using LocalFinance.Domain.Ledgers;
 using LocalFinance.Domain.Profiles;
 using LocalFinance.Domain.Recurring;
@@ -23,6 +24,8 @@ internal sealed class FakeStore :
     IRecurringPlanRepository,
     ICategorizationRuleRepository,
     IRuleMatchMetricRepository,
+    IInvestmentRepository,
+    IInvestmentValuationRepository,
     IUnitOfWork
 {
     public List<Profile> Profiles { get; } = [];
@@ -48,6 +51,10 @@ internal sealed class FakeStore :
     public List<CategorizationRule> Rules { get; } = [];
 
     public List<RuleMatchMetric> RuleMatchMetrics { get; } = [];
+
+    public List<Investment> Investments { get; } = [];
+
+    public List<InvestmentValuation> InvestmentValuations { get; } = [];
 
     public int SaveCount { get; private set; }
 
@@ -235,6 +242,27 @@ internal sealed class FakeStore :
         return Task.CompletedTask;
     }
 
+    Task<IReadOnlyList<Investment>> IInvestmentRepository.ListAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Investment>>(Investments.ToArray());
+
+    Task<Investment?> IInvestmentRepository.GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
+        Task.FromResult(Investments.FirstOrDefault(investment => investment.Id == id));
+
+    Task IInvestmentRepository.AddAsync(Investment investment, CancellationToken cancellationToken)
+    {
+        Investments.Add(investment);
+        return Task.CompletedTask;
+    }
+
+    Task<IReadOnlyList<InvestmentValuation>> IInvestmentValuationRepository.ListAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<InvestmentValuation>>(InvestmentValuations.ToArray());
+
+    Task IInvestmentValuationRepository.AddAsync(InvestmentValuation valuation, CancellationToken cancellationToken)
+    {
+        InvestmentValuations.Add(valuation);
+        return Task.CompletedTask;
+    }
+
     Task IUnitOfWork.SaveChangesAsync(CancellationToken cancellationToken)
     {
         SaveCount++;
@@ -253,5 +281,8 @@ internal sealed class FakeStore :
         RecurringPlans.RemoveAll(plan => plan.LedgerId == ledger.Id);
         RuleMatchMetrics.RemoveAll(metric => metric.LedgerId == ledger.Id);
         Rules.RemoveAll(rule => rule.LedgerId == ledger.Id);
+        var investmentIds = Investments.Where(investment => investment.LedgerId == ledger.Id).Select(investment => investment.Id).ToHashSet();
+        InvestmentValuations.RemoveAll(valuation => investmentIds.Contains(valuation.InvestmentId));
+        Investments.RemoveAll(investment => investment.LedgerId == ledger.Id);
     }
 }

@@ -125,7 +125,7 @@ Condiciones obligatorias:
 
 ### Qué se copia
 
-- Toda la base SQLite: perfiles, ledgers, instituciones, cuentas, movimientos, categorías, reglas, recurrentes y configuración. No hay tablas de inversiones en el MVP.
+- Toda la base SQLite: perfiles, ledgers, instituciones, cuentas, movimientos, categorías, reglas, recurrentes, inversiones y valoraciones, y configuración.
 - No se copian PDFs porque no se almacenan.
 - No hay backup parcial por tablas.
 

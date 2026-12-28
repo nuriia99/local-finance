@@ -1,0 +1,117 @@
+@using LocalFinance.Domain.Investments
+@model InvestmentsViewModel
+@{
+    ViewData["Title"] = "Inversiones";
+}
+
+<section>
+    <h2>Inversiones</h2>
+    <p>Aportado es la suma de gastos con la categoria <strong>Inversion</strong> de cada ledger personal. Valor actual es la ultima valoracion manual de cada inversion. Solo disponible en ledgers personales y demo.</p>
+</section>
+
+@foreach (var portfolio in Model.Portfolios)
+{
+    <section class="card">
+        <h3>@portfolio.LedgerName</h3>
+        <div class="metrics">
+            <div class="metric">
+                <span>Aportado</span>
+                <strong>@($"{portfolio.ContributedCents / 100m:N2} €")</strong>
+            </div>
+            <div class="metric">
+                <span>Valor actual</span>
+                <strong>@($"{portfolio.CurrentValueCents / 100m:N2} €")</strong>
+            </div>
+            <div class="metric">
+                <span>Diferencia</span>
+                <strong>@($"{portfolio.GainCents / 100m:N2} €")</strong>
+            </div>
+        </div>
+        @if (portfolio.Investments.Count == 0)
+        {
+            <p>No hay inversiones registradas en este ledger.</p>
+        }
+        else
+        {
+            <table>
+                <thead>
+                    <tr>
+                        <th>Inversion</th>
+                        <th>Tipo</th>
+                        <th>Ultimo valor</th>
+                        <th>Fecha valoracion</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var investment in portfolio.Investments)
+                    {
+                        <tr>
+                            <td>@investment.Name</td>
+                            <td>@investment.Kind</td>
+                            <td>@(investment.LatestValueCents is { } value ? $"{value / 100m:N2} €" : "-")</td>
+                            <td>@(investment.LatestValuationDate?.ToString() ?? "-")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </section>
+}
+
+<section>
+    <h3>Crear inversion</h3>
+    <form method="post" asp-controller="Investments" asp-action="Create" class="stack">
+        <label>
+            Ledger
+            <select name="LedgerId" required>
+                @foreach (var ledger in Model.Ledgers)
+                {
+                    <option value="@ledger.Id">@ledger.Name (@ledger.Kind)</option>
+                }
+            </select>
+        </label>
+        <label>
+            Nombre
+            <input name="Name" required maxlength="100" />
+        </label>
+        <label>
+            Tipo
+            <select name="Kind" asp-items="Html.GetEnumSelectList<InvestmentKind>()"></select>
+        </label>
+        <button type="submit">Crear inversion</button>
+    </form>
+</section>
+
+<section>
+    <h3>Registrar valoracion</h3>
+    @if (Model.Portfolios.All(portfolio => portfolio.Investments.Count == 0))
+    {
+        <p>Primero crea una inversion para poder registrar su valor actual.</p>
+    }
+    else
+    {
+        <form method="post" asp-controller="Investments" asp-action="AddValuation" class="stack">
+            <label>
+                Inversion
+                <select name="InvestmentId" required>
+                    @foreach (var portfolio in Model.Portfolios)
+                    {
+                        @foreach (var investment in portfolio.Investments)
+                        {
+                            <option value="@investment.Id">@portfolio.LedgerName / @investment.Name</option>
+                        }
+                    }
+                </select>
+            </label>
+            <label>
+                Fecha
+                <input name="Date" type="date" value="@DateOnly.FromDateTime(DateTime.Today)" required />
+            </label>
+            <label>
+                Valor actual (EUR)
+                <input name="Value" type="number" step="0.01" min="0" required />
+            </label>
+            <button type="submit">Registrar valoracion</button>
+        </form>
+    }
+</section>

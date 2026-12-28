@@ -2,6 +2,7 @@ using LocalFinance.Domain.Accounts;
 using LocalFinance.Domain.Categories;
 using LocalFinance.Domain.Imports;
 using LocalFinance.Domain.Institutions;
+using LocalFinance.Domain.Investments;
 using LocalFinance.Domain.Ledgers;
 using LocalFinance.Domain.Profiles;
 using LocalFinance.Domain.Recurring;
@@ -35,4 +36,8 @@ public sealed record ExportData
     public IReadOnlyList<CategorizationRule> CategorizationRules { get; init; } = [];
 
     public IReadOnlyList<RuleMatchMetric> RuleMatchMetrics { get; init; } = [];
+
+    public IReadOnlyList<Investment> Investments { get; init; } = [];
+
+    public IReadOnlyList<InvestmentValuation> InvestmentValuations { get; init; } = [];
 }

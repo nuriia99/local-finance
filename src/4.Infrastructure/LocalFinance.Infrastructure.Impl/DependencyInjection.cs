@@ -62,6 +62,8 @@ public static class DependencyInjection
         services.AddScoped<IRecurringPlanRepository, RecurringPlanRepository>();
         services.AddScoped<ICategorizationRuleRepository, CategorizationRuleRepository>();
         services.AddScoped<IRuleMatchMetricRepository, RuleMatchMetricRepository>();
+        services.AddScoped<IInvestmentRepository, InvestmentRepository>();
+        services.AddScoped<IInvestmentValuationRepository, InvestmentValuationRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IStorageUsageProvider, DirectoryStorageUsageProvider>();
         services.AddScoped<IBackupService>(provider =>

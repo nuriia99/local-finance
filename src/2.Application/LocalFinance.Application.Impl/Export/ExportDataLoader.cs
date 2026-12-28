@@ -13,7 +13,9 @@ public sealed class ExportDataLoader(
     IImportBatchRepository importBatches,
     IRecurringPlanRepository recurringPlans,
     ICategorizationRuleRepository rules,
-    IRuleMatchMetricRepository metrics)
+    IRuleMatchMetricRepository metrics,
+    IInvestmentRepository investments,
+    IInvestmentValuationRepository valuations)
 {
     public async Task<ExportData> LoadAsync(CancellationToken cancellationToken) =>
         new()
@@ -29,6 +31,8 @@ public sealed class ExportDataLoader(
             ImportBatches = await importBatches.ListAsync(cancellationToken),
             RecurringPlans = await recurringPlans.ListAsync(cancellationToken),
             CategorizationRules = await rules.ListAsync(cancellationToken),
-            RuleMatchMetrics = await metrics.ListAsync(cancellationToken)
+            RuleMatchMetrics = await metrics.ListAsync(cancellationToken),
+            Investments = await investments.ListAsync(cancellationToken),
+            InvestmentValuations = await valuations.ListAsync(cancellationToken)
         };
 }

@@ -2,6 +2,7 @@ using LocalFinance.Domain.Accounts;
 using LocalFinance.Domain.Categories;
 using LocalFinance.Domain.Imports;
 using LocalFinance.Domain.Institutions;
+using LocalFinance.Domain.Investments;
 using LocalFinance.Domain.Ledgers;
 using LocalFinance.Domain.Profiles;
 using LocalFinance.Domain.Recurring;
@@ -37,6 +38,10 @@ public sealed class LocalFinanceDbContext(DbContextOptions<LocalFinanceDbContext
     public DbSet<CategorizationRule> CategorizationRules => Set<CategorizationRule>();
 
     public DbSet<RuleMatchMetric> RuleMatchMetrics => Set<RuleMatchMetric>();
+
+    public DbSet<Investment> Investments => Set<Investment>();
+
+    public DbSet<InvestmentValuation> InvestmentValuations => Set<InvestmentValuation>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

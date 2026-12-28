@@ -57,7 +57,7 @@ El repositorio es público y contiene solo código, documentación y fixtures si
 - **Dashboard:** saldo personal, parte en conjunta, gastos recurrentes, gastos por categoría y total de gastos de todas las cuentas.
 - **Recurrentes:** planes manuales y detección de candidatos con criterios de concepto/importe, confirmación del usuario y nunca alta automática. El gasto recurrente de una conjunta es el gasto real de la conjunta, repartido según el porcentaje vigente.
 - **Transferencias:** internas y aportaciones a conjunta; planificación, registro manual o importado y conciliación.
-- **Inversiones:** fuera del MVP. Aportar 200 €/mes a inversión se registra como **gasto normal** de 200 € con categoría `Inversión`. El seguimiento de cartera y valor actual queda para una fase futura; cuando se haga, será solo personal.
+- **Inversiones:** una aportación a inversión se registra como **gasto normal** con categoría `Inversión`. Además, tras el MVP se añadió el seguimiento personal (aportado vs valor actual) mediante valoraciones manuales, solo en ledgers `Personal`/`Demo` (ver `08-adr-inversiones.md`).
 - **Demo:** datos mock completos, editable, con PDFs de prueba para ver el flujo y usarlo en el portfolio. Nunca se mezcla con perfiles reales.
 - **Backup de la base:** copia completa, cifrada, con retención y restauración documentada. Sin PDFs. Prueba de restauración mensual.
 - **Reset de demo:** permitido para partir de cero.
@@ -105,7 +105,7 @@ Ejemplo 40/60: si tu porcentaje vigente es 40 %, un gasto nuevo de 350 € te im
 - Plantillas de extracción guardadas por el usuario: la extracción es automática sin plantillas.
 - Multiusuario real: los perfiles no son cuentas ni barreras de seguridad. Uso inicial: un único usuario de Windows con perfiles Personal y Demo.
 - Adaptadores de banco con nombres o formatos concretos en el código.
-- Seguimiento de inversiones, valoración de cartera y rentabilidad (fase futura; en el MVP la aportación es gasto con categoría `Inversión`).
+- Seguimiento de inversiones por operación, rentabilidad fina e importación CSV de inversiones (el seguimiento agregado de aportado vs valor actual ya está implementado en `08-adr-inversiones.md`).
 - Reconocimiento de logos o validación fuerte de institución: solo existe aviso orientativo si el nombre no aparece en el texto.
 - Inversiones en cuentas conjuntas (fuera de la fase futura inicial; cuando se hagan, solo personales).
 
@@ -114,7 +114,7 @@ Ejemplo 40/60: si tu porcentaje vigente es 40 %, un gasto nuevo de 350 € te im
 - Un PDF de prueba o del usuario se procesa en el momento, se extraen movimientos automáticamente sin plantilla y el PDF se descarta.
 - Se pueden abrir cualquier combinación de los ledgers reales sin mezclar el demo; inicialmente existen Personal y Demo.
 - El dashboard muestra por separado saldo personal, parte en conjunta y gastos totales; los gastos de conjunta se reparten según el porcentaje vigente sin duplicarse.
-- Las aportaciones a inversión se registran como gasto con categoría `Inversión`; no hay valoración de cartera en el MVP.
+- Las aportaciones a inversión se registran como gasto con categoría `Inversión`; en `/investments` se compara el aportado con el valor actual mediante valoraciones manuales en ledgers personales/demo.
 - El porcentaje de conjunta se puede cambiar con vigencia hoy o futura sin alterar el histórico.
 - La UI muestra la fecha del último import, qué instituciones están pendientes en el mes y un aviso mensual «tienes que actualizar los datos».
 - La app propone categorías (por ejemplo compra comida o pagos entre particulares) con movimientos de ejemplo y el usuario decide si las crea.

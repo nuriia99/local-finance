@@ -148,9 +148,18 @@ No hay una tabla de sugerencias: se calculan bajo demanda y se muestran en la UI
 - El usuario acepta, renombra o descarta. Al aceptar, se crea la categoría en su ledger y se asignan los movimientos de ejemplo. Nunca se crea ni asigna nada automáticamente.
 - Si el LLM local no está configurado o falla, la UI muestra el error y no inventa sugerencias en código.
 
-### 2.8 Inversiones (fase futura)
+### 2.8 Inversiones
 
-No hay entidades de inversión en el MVP. Una aportación a inversión, por ejemplo 200 €/mes, se registra como **gasto normal** de 200 € con la categoría `Inversión`. Si en el futuro se añade seguimiento de cartera, será solo personal y necesitará entidades nuevas (`Investment`, `InvestmentValuation` o equivalentes) más un ADR.
+| Entidad | Campos principales | Notas |
+|---|---|---|
+| `Investment` | `Id`, `LedgerId`, `Kind` (`Fund`/`Stock`/`Deposit`/`Crypto`/`Pension`/`Other`), `Name`, `CreatedAt` | Solo ledgers `Personal` o `Demo`; nombre único por ledger |
+| `InvestmentValuation` | `Id`, `InvestmentId`, `Date`, `ValueCents`, `CreatedAt` | Valoración manual; fecha no futura y valor no negativo |
+
+- Una aportación a inversión se sigue registrando como **gasto normal** con categoría `Inversión`.
+- **Aportado** = suma de gastos normales (importe negativo) con categoría `Inversión` del ledger.
+- **Valor actual** = última valoración por fecha de cada inversión (desempate por `CreatedAt`); el total del ledger suma las últimas valoraciones.
+- **Diferencia** = valor actual − aportado.
+- Las inversiones siguen al ledger: borrar perfil/ledger las elimina por cascada; el backup, la exportación JSON y el reset demo las incluyen. Decisión completa en `08-adr-inversiones.md`.
 
 ### 2.9 Entidades que NO existen
 
@@ -176,6 +185,8 @@ Ledger 1 ── N Category
 Ledger 1 ── N CategorizationRule
 Ledger 1 ── N ImportBatch
 Ledger 1 ── N RecurringPlan
+Ledger 1 ── N Investment
+Investment 1 ── N InvestmentValuation
 Institution 1 ── N Account
 Institution 1 ── N ImportBatch
 Account 1 ── N Transaction
@@ -250,7 +261,7 @@ La huella de deduplicación de movimientos se decidirá con la extracción autom
 
 - Se copia **toda la base SQLite**, no un subconjunto de tablas.
 - El PDF no entra en el backup porque no se almacena.
-- Se comprime y se cifra; la copia incluye perfiles, ledgers, porcentajes históricos, instituciones, cuentas, movimientos, categorías, reglas, recurrentes y configuración. No hay tablas de inversiones en el MVP.
+- Se comprime y se cifra; la copia incluye perfiles, ledgers, porcentajes históricos, instituciones, cuentas, movimientos, categorías, reglas, recurrentes, inversiones, valoraciones y configuración.
 - **Si `DataVersion` no cambió desde el último backup válido, no se crea copia.** El estado de la última copia se guarda fuera de la BD. `DataVersion` se incrementa con triggers de SQLite en cada escritura de datos.
 - Frecuencia: al arrancar si la última copia tiene más de 24 h, tras importación con límite de una por hora, y manual; siempre con la comprobación de cambios.
 - Retención: 7 diarios / 4 semanales / 12 mensuales.

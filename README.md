@@ -6,7 +6,7 @@ Local Finance es una aplicación para Windows que organiza movimientos, cuentas,
 
 El repositorio es público y contiene solo código, documentación y fixtures sintéticos. El código es agnóstico de banco: el nombre de la institución es una etiqueta del usuario, no código versionado. La extracción de PDFs es automática y no usa plantillas.
 
-**Estado:** F0, F1a, F1b, F2, F3a, F3b, F4 y F5 implementados: perfiles Personal/Demo, ledgers, conjunta con porcentaje editable, cuentas, instituciones, categorías, movimientos manuales, dashboard con gastos por categoría, backup cifrado y restauración, worker PDF automático sin plantillas, extracción con staging editable y corrección manual, importación con revisión, aviso mensual de actualización, recomendaciones de categorías, planes recurrentes con conciliación, reglas de categorización con métrica de acierto, exportación JSON/CSV, límite de 5 GB y hardening local.
+**Estado:** F0, F1a, F1b, F2, F3a, F3b, F4 y F5 implementados, más el seguimiento de inversiones personales: perfiles Personal/Demo, ledgers, conjunta con porcentaje editable, cuentas, instituciones, categorías, movimientos manuales, dashboard con gastos por categoría, backup cifrado y restauración, worker PDF automático sin plantillas, extracción con staging editable y corrección manual, importación con revisión, aviso mensual de actualización, recomendaciones de categorías, planes recurrentes con conciliación, reglas de categorización con métrica de acierto, exportación JSON/CSV, límite de 5 GB, hardening local e inversiones personales (aportado vs valor actual).
 
 ## Decisiones clave
 
@@ -20,7 +20,7 @@ El repositorio es público y contiene solo código, documentación y fixtures si
 | Recomendaciones | La app propone categorías con movimientos de ejemplo; el usuario decide |
 | Demo | Obligatorio, editable, reseteable y con PDFs de prueba; nunca se mezcla con reales |
 | Frontend | ASP.NET Core MVC + Razor + HTMX |
-| Inversiones | Fuera del MVP: aportar a inversión se registra como gasto con categoría `Inversión` |
+| Inversiones | Seguimiento personal: aportado (gastos con categoría `Inversión`) vs valor actual (última valoración manual); solo ledgers personales/demo |
 | Datos | Una sola base SQLite; separación lógica por `Ledger` |
 | Moneda | EUR |
 | Bancos | Agnóstico: el usuario solo define la institución; extracción automática sin plantillas ni nombres de bancos |
@@ -92,7 +92,13 @@ No es una obligación del lenguaje: es una decisión de aislamiento. El coste es
 
 ## Inversiones
 
-En el MVP no hay seguimiento de cartera. Una aportación a inversión, por ejemplo 200 €/mes, se registra como **gasto normal** de 200 € con categoría `Inversión`. El seguimiento de inversiones personales queda para una fase futura.
+Una aportación a inversión se sigue registrando como **gasto normal** con categoría `Inversión`. Además, en `/investments` puedes crear inversiones y registrar valoraciones manuales para comparar **aportado** frente a **valor actual**:
+
+- **Aportado:** suma de gastos normales con categoría `Inversión` del ledger.
+- **Valor actual:** última valoración manual de cada inversión; el total del ledger suma las últimas valoraciones.
+- **Diferencia:** valor actual − aportado.
+- Solo disponible en ledgers `Personal` y `Demo`; el dashboard no cambia y no hay doble conteo.
+- Las valoraciones no pueden ser negativas ni futuras. Detalle y decisiones en [ADR 08](docs/08-adr-inversiones.md).
 
 ## Gastos recurrentes y recomendaciones
 
@@ -164,7 +170,8 @@ docs/       visión, arquitectura, modelo de datos, seguridad y roadmap
 - [04 — Seguridad y modelo de amenazas](docs/04-seguridad-y-modelo-amenazas.md)
 - [05 — Roadmap por fases](docs/05-roadmap-por-fases.md)
 - [06 — stdin/stdout: publicador y worker PDF](docs/06-stdin-stdout-worker.md)
-- [07 — Mini auditoría de seguridad en cada PR](docs/07-validaciones-seguridad.md)
+- [07 - Mini auditoría de seguridad en cada PR](docs/07-validaciones-seguridad.md)
+- [08 - ADR: seguimiento de inversiones personales](docs/08-adr-inversiones.md)
 
 ## Sobre el proyecto
 
