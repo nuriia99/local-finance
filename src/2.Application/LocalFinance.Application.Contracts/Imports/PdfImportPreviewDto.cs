@@ -10,4 +10,5 @@ public sealed record PdfImportPreviewDto(
     Guid InstitutionId,
     string InstitutionName,
     string SourceSha256,
-    IReadOnlyList<ExtractedTransactionDto> Transactions);
+    IReadOnlyList<ExtractedTransactionDto> Transactions,
+    string? InstitutionWarning = null);

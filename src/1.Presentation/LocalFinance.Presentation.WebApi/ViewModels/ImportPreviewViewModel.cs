@@ -10,5 +10,7 @@ public sealed class ImportPreviewViewModel
 
     public IReadOnlyList<ImportRowFormModel> Rows { get; init; } = [];
 
+    public string? InstitutionWarning { get; init; }
+
     public string? Error { get; init; }
 }

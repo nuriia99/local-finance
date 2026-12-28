@@ -153,6 +153,25 @@ public sealed class PdfImportAndStatusTests
     }
 
     [Fact]
+    public async Task Preview_should_warn_when_institution_name_is_not_in_pdf()
+    {
+        var store = new FakeStore();
+        var ledger = Ledger.CreatePersonal(Guid.NewGuid());
+        var institution = Institution.Create(ledger.Id, "Banco Prueba");
+        var account = Account.Create(ledger.Id, institution.Id, "Cuenta", AccountType.Checking, 0);
+        store.Ledgers.Add(ledger);
+        store.Institutions.Add(institution);
+        store.Accounts.Add(account);
+        var service = BuildImportService(store);
+        var pdf = Encoding.ASCII.GetBytes("%PDF-1.4 dummy");
+
+        var preview = await service.PreviewAsync(account.Id, "extracto.pdf", pdf, CancellationToken.None);
+
+        preview.IsSuccess.Should().BeTrue();
+        preview.Value!.InstitutionWarning.Should().Contain("Banco Prueba");
+    }
+
+    [Fact]
     public async Task Preview_should_be_blocked_when_storage_limit_is_reached()
     {
         var store = new FakeStore();

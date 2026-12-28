@@ -124,7 +124,7 @@ El repositorio no sabe qué banco usa el usuario y **no hay plantillas de extrac
   - normaliza fecha e importe a EUR y detecta la fila de cabecera.
 - Si la confianza es baja, marca el import para revisión en staging; el usuario puede corregir filas antes de confirmar, pero **no se guarda una plantilla** para futuras importaciones.
 - Los tests usan PDFs sintéticos genéricos; nunca extractos reales.
-- El logo, la cabecera y el nombre del banco se ignoran en el MVP. Más adelante se podría validar que el PDF corresponde a la institución seleccionada, pero no forma parte del MVP.
+- El logo, la cabecera y los datos del PDF no se guardan. Se busca el nombre de la institución en el texto extraído y, si no aparece, se muestra un aviso orientativo no bloqueante en el staging; la validación fuerte por logo queda fuera del MVP.
 
 Trade-off: al no guardar plantilla, un formato muy raro puede requerir corrección manual en staging o mejorar el motor. A cambio, el usuario no configura nada y el repo no revela ninguna entidad financiera.
 

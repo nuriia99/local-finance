@@ -8,5 +8,7 @@ public sealed class ConfirmImportFormModel
 
     public string InstitutionName { get; set; } = string.Empty;
 
+    public string? InstitutionWarning { get; set; }
+
     public List<ImportRowFormModel> Rows { get; set; } = [];
 }

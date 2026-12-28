@@ -18,7 +18,8 @@ internal static class ImportPreviewMapper
             PreviewId = preview.PreviewId,
             AccountName = preview.AccountName,
             InstitutionName = preview.InstitutionName,
-            Rows = rows
+            Rows = rows,
+            InstitutionWarning = preview.InstitutionWarning
         };
     }
 
@@ -29,6 +30,7 @@ internal static class ImportPreviewMapper
             AccountName = form.AccountName,
             InstitutionName = form.InstitutionName,
             Rows = form.Rows,
+            InstitutionWarning = form.InstitutionWarning,
             Error = error
         };
 
