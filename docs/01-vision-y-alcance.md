@@ -24,7 +24,8 @@ El repositorio es público y contiene solo código, documentación y fixtures si
 | Ledgers | **Ledgers personales y conjuntos ilimitados**; se puede abrir cualquier conjunto de ledgers reales |
 | Reparto conjunta | **Editable por porcentaje**; el cambio solo aplica desde la fecha de vigencia (hoy o futura), nunca retroactivo; por defecto 50/50 |
 | Categorías | **Por ledger** (confirmado) |
-| Borrado de perfil | **Elimina todos los datos relacionados con ese perfil**; si participa en una conjunta, se debe resolver antes (pendiente de regla) |
+| Borrado de perfil | **Elimina todos los datos relacionados con ese perfil**; si participa en una conjunta, se bloquea hasta resolverla |
+| Exportación | **JSON completo sin PDFs + CSV de movimientos**; descarga sin cifrar fuera del repo |
 | Frontend | ASP.NET Core MVC + Razor + HTMX (confirmado) |
 | Demo | Perfil demo obligatorio, editable, con datos mock, PDFs de prueba y **reset para partir de cero**; nunca se mezcla con reales |
 | Persistencia | SQLite + EF Core; **una sola base de datos** para todos los perfiles |
@@ -128,7 +129,7 @@ Ejemplo 40/60: si tu porcentaje vigente es 40 %, un gasto nuevo de 350 € te im
 
 ## 8. Preguntas abiertas que afectan al alcance
 
-- ¿Qué pasa si borras un perfil que pertenece a una conjunta: se bloquea hasta quitarlo, o se borra también la conjunta?
+- ¿Qué pasa si borras un perfil que pertenece a una conjunta? Decidido en F5: se bloquea hasta resolver la conjunta.
 - ¿Quieres un conjunto de categorías por defecto además de `Inversión`, o solo `Inversión` y el resto las creas tú?
-- ¿Qué debe incluir la exportación: JSON completo, CSV de movimientos, ambos?
+- **¿Qué debe incluir la exportación borrado?** Decidido en F5: JSON completo sin PDFs y CSV de movimientos; borrado de perfil bloqueado si pertenece a una conjunta.
 - ¿Se confirma que todos los PDFs de extractos tendrán capa de texto seleccionable? Si alguno es escaneado, se rechazará sin OCR.

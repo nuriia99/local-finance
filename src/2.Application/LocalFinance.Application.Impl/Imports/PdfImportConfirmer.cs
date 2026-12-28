@@ -1,4 +1,5 @@
 using LocalFinance.Application.Contracts.Pdf;
+using LocalFinance.Application.Contracts.Storage;
 using LocalFinance.Application.Impl.Rules;
 using LocalFinance.Domain.Imports;
 using LocalFinance.Domain.RepositoryContracts;
@@ -13,7 +14,8 @@ public sealed class PdfImportConfirmer(
     ITransactionRepository transactions,
     IUnitOfWork unitOfWork,
     ICategorizationRuleRepository rules,
-    CategorizationRuleApplier ruleApplier)
+    CategorizationRuleApplier ruleApplier,
+    IStorageLimitService storageLimit)
 {
     public async Task<OperationResult> ConfirmAsync(
         Guid previewId,
@@ -24,6 +26,12 @@ public sealed class PdfImportConfirmer(
         if (rowError is not null)
         {
             return OperationResult.Failure(rowError);
+        }
+
+        var storageResult = await storageLimit.EnsureImportOrBackupAllowedAsync(cancellationToken);
+        if (storageResult.IsFailure)
+        {
+            return storageResult;
         }
 
         if (!previewStore.TryTake(previewId, out var preview))

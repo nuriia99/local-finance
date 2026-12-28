@@ -98,6 +98,13 @@ button {
     border-radius: 6px;
 }
 
+.warning {
+    background: #fef3c7;
+    color: #92400e;
+    padding: .6rem .8rem;
+    border-radius: 6px;
+}
+
 .metrics {
     display: flex;
     flex-wrap: wrap;
@@ -115,4 +122,48 @@ button {
 .metric strong {
     display: block;
     font-size: 1.2rem;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+}
+
+a.button {
+    display: inline-block;
+    background: #0f172a;
+    color: #fff;
+    text-decoration: none;
+    padding: .5rem .75rem;
+    border-radius: 6px;
+}
+
+a.button:hover {
+    background: #1e293b;
+}
+
+.top-gap {
+    margin-top: 1rem;
+}
+
+.top-gap-sm {
+    margin-top: .75rem;
+}
+
+.checkbox-row {
+    flex-direction: row;
+    gap: .5rem;
+    align-items: center;
+}
+
+.profile-option {
+    display: inline-flex;
+    flex-direction: row;
+    gap: .35rem;
+    margin-right: 1rem;
+}
+
+.secondary-link {
+    margin-left: 1rem;
 }

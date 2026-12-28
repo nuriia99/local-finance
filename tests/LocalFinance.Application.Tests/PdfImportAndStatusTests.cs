@@ -3,6 +3,7 @@ using System.Text;
 using FluentAssertions;
 
 using LocalFinance.Application.Contracts.Pdf;
+using LocalFinance.Application.Contracts.Storage;
 using LocalFinance.Application.Impl.Imports;
 using LocalFinance.Application.Impl.Pdf;
 using LocalFinance.Application.Impl.Rules;
@@ -151,8 +152,29 @@ public sealed class PdfImportAndStatusTests
         status.Institutions.Single(institution => institution.InstitutionId == updated.Id).IsPending.Should().BeFalse();
     }
 
-    private static PdfImportService BuildImportService(FakeStore store)
+    [Fact]
+    public async Task Preview_should_be_blocked_when_storage_limit_is_reached()
     {
+        var store = new FakeStore();
+        var ledger = Ledger.CreatePersonal(Guid.NewGuid());
+        var institution = Institution.Create(ledger.Id, "Banco Prueba");
+        var account = Account.Create(ledger.Id, institution.Id, "Cuenta", AccountType.Checking, 0);
+        store.Ledgers.Add(ledger);
+        store.Institutions.Add(institution);
+        store.Accounts.Add(account);
+        var service = BuildImportService(store, new StorageLimitServiceStub(blocked: true));
+        var pdf = Encoding.ASCII.GetBytes("%PDF-1.4 dummy");
+
+        var result = await service.PreviewAsync(account.Id, "extracto.pdf", pdf, CancellationToken.None);
+
+        result.Error!.Code.Should().Be("storage_limit_exceeded");
+    }
+
+    private static PdfImportService BuildImportService(
+        FakeStore store,
+        IStorageLimitService? storageLimit = null)
+    {
+        var limit = storageLimit ?? new StorageLimitServiceStub();
         var previewStore = new ImportPreviewStore();
         var previewer = new PdfImportPreviewer(
             store,
@@ -160,15 +182,33 @@ public sealed class PdfImportAndStatusTests
             store,
             new StubLayoutExtractor(),
             new AutomaticStatementExtractor(),
-            previewStore);
+            previewStore,
+            limit);
         var confirmer = new PdfImportConfirmer(
             previewStore,
             store,
             store,
             store,
             store,
-            new CategorizationRuleApplier(new RuleMatchRecorder(store)));
+            new CategorizationRuleApplier(new RuleMatchRecorder(store)),
+            limit);
         return new PdfImportService(previewer, confirmer);
+    }
+
+    private sealed class StorageLimitServiceStub(bool blocked = false) : IStorageLimitService
+    {
+        public Task<StorageUsageDto> GetUsageAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(new StorageUsageDto(
+                blocked ? 5L * 1024 * 1024 * 1024 : 0,
+                5L * 1024 * 1024 * 1024,
+                blocked ? 100 : 0,
+                blocked,
+                blocked));
+
+        public Task<LocalFinance.XCutting.OperationResult> EnsureImportOrBackupAllowedAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(blocked
+                ? LocalFinance.XCutting.OperationResult.Failure("storage_limit_exceeded", "Limite alcanzado.")
+                : LocalFinance.XCutting.OperationResult.Success());
     }
 
     private sealed class StubLayoutExtractor : IPdfLayoutExtractor

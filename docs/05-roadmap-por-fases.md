@@ -139,4 +139,4 @@
 | F2 | Confirmar que todos los PDFs tendrán capa de texto (sin OCR) |
 | F3 | Ninguna: recurrencia, recomendación de categorías y aportaciones a inversión definidas |
 | F4 | Validación de institución incluida o solo extracción |
-| F5 | Exportación/borrado: JSON, CSV, ambos |
+| F5 | Exportación/borrado: resuelto en F5 con JSON completo + CSV de movimientos; borrado de perfil bloqueado si está en conjunta |

@@ -1,4 +1,5 @@
 using LocalFinance.Application.Contracts.Backup;
+using LocalFinance.Application.Contracts.Storage;
 using LocalFinance.XCutting;
 
 using Microsoft.Extensions.Logging;
@@ -11,6 +12,7 @@ internal sealed class BackupService(
     BackupStateStore stateStore,
     BackupKeyStore keyStore,
     SqliteBackupDatabase database,
+    IStorageLimitService storageLimit,
     ILogger<BackupService> logger) : IBackupService
 {
     public async Task<BackupStatusDto> GetStatusAsync(CancellationToken cancellationToken)
@@ -39,6 +41,12 @@ internal sealed class BackupService(
             if (!status.HasChanges)
             {
                 return OperationResult<BackupFileDto?>.Success(null);
+            }
+
+            var storageResult = await storageLimit.EnsureImportOrBackupAllowedAsync(cancellationToken);
+            if (storageResult.IsFailure)
+            {
+                return OperationResult<BackupFileDto?>.Failure(storageResult.Error!);
             }
 
             await database.CreateSnapshotAsync(snapshotPath, cancellationToken);

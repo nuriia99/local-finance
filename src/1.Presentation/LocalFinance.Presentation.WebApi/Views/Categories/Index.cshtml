@@ -81,7 +81,7 @@
                         }
                     </tbody>
                 </table>
-                <form method="post" asp-controller="Categories" asp-action="AcceptSuggestion" style="margin-top:.75rem;">
+                <form method="post" asp-controller="Categories" asp-action="AcceptSuggestion" class="top-gap-sm">
                     <input type="hidden" name="LedgerId" value="@suggestion.LedgerId" />
                     <input type="hidden" name="Name" value="@suggestion.Name" />
                     @foreach (var sample in suggestion.Samples)

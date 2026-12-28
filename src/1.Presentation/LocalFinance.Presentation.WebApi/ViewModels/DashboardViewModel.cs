@@ -2,6 +2,7 @@ using LocalFinance.Application.Contracts.Dashboard;
 using LocalFinance.Application.Contracts.Imports;
 using LocalFinance.Application.Contracts.Profiles;
 using LocalFinance.Application.Contracts.Recurring;
+using LocalFinance.Application.Contracts.Storage;
 
 namespace LocalFinance.Presentation.WebApi.ViewModels;
 
@@ -16,6 +17,8 @@ public sealed class DashboardViewModel
     public UpdateStatusDto? UpdateStatus { get; init; }
 
     public IReadOnlyList<RecurringPlanDto> RecurringPlans { get; init; } = [];
+
+    public StorageUsageDto? StorageUsage { get; init; }
 
     public string? Error { get; init; }
 }

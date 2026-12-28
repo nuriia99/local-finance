@@ -115,6 +115,10 @@ Condiciones obligatorias:
 - Certificado local de confianza en el almacén del usuario Windows; clave privada fuera del repo.
 - Sin HTTP alternativo.
 - Aunque no haya login, se usa HTTPS para contexto seguro, cookies `Secure` de antiforgery y evitar avisos.
+- Antiforgery con cookie `HttpOnly`, `Secure` y `SameSite=Strict`; validación automática en métodos no seguros.
+- Middleware de cabeceras: CSP estricta sin `unsafe-inline`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, `Cross-Origin-Opener-Policy` y `Cache-Control: no-store`.
+- Las vistas Razor escapan por defecto y no usan estilos ni scripts inline.
+- Las exportaciones se descargan sin cifrar y el usuario decide la carpeta; la UI avisa de que contienen datos financieros.
 - El certificado se puede regenerar.
 
 ## 9. Backup completo cifrado
@@ -149,7 +153,7 @@ Condiciones obligatorias:
 - Manual desde la UI; si no hay cambios, se salta y se avisa.
 - Retención: 7 diarios, 4 semanales, 12 mensuales.
 - Sin servicio ni tarea programada: si la app no se abre, no hay backup.
-- Los backups cuentan para el límite de 5 GB.
+- Los backups cuentan para el límite de 5 GB; al alcanzarlo se bloquean nuevos backups e importaciones.
 
 ### Restauración
 
@@ -179,7 +183,7 @@ Aceptados explícitamente:
 Pendientes:
 
 - ¿BitLocker activo?
-- ¿Qué pasa si se borra un perfil que pertenece a una conjunta?
+- ¿Qué pasa si se borra un perfil que pertenece a una conjunta? Decidido en F5: se bloquea hasta resolver la conjunta.
 - ¿Qué categorías por defecto además de `Inversión`?
-- ¿Qué incluye la exportación/borrado?
+- **¿Qué incluye la exportación/borrado?** Decidido en F5: JSON completo sin PDFs y CSV de movimientos; el borrado de perfil se bloquea si pertenece a una conjunta.
 - ¿Se confirma que todos los PDFs tendrán capa de texto? Sin OCR, uno escaneado se rechaza.
