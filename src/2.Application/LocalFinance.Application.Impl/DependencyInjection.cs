@@ -7,6 +7,7 @@ using LocalFinance.Application.Contracts.Pdf;
 using LocalFinance.Application.Contracts.Profiles;
 using LocalFinance.Application.Contracts.Recurring;
 using LocalFinance.Application.Contracts.Rules;
+using LocalFinance.Application.Contracts.Storage;
 using LocalFinance.Application.Contracts.Suggestions;
 using LocalFinance.Application.Impl.Dashboard;
 using LocalFinance.Application.Impl.Export;
@@ -17,6 +18,7 @@ using LocalFinance.Application.Impl.Pdf;
 using LocalFinance.Application.Impl.Profiles;
 using LocalFinance.Application.Impl.Recurring;
 using LocalFinance.Application.Impl.Rules;
+using LocalFinance.Application.Impl.Storage;
 using LocalFinance.Application.Impl.Suggestions;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -55,6 +57,7 @@ public static class DependencyInjection
         services.AddScoped<ITransactionCategoryService, TransactionCategoryService>();
         services.AddScoped<ExportDataLoader>();
         services.AddScoped<IExportService, ExportService>();
+        services.AddScoped<IStorageLimitService, StorageLimitService>();
         return services;
     }
 }

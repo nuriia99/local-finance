@@ -205,7 +205,7 @@ public sealed class PdfImportAndStatusTests
                 blocked,
                 blocked));
 
-        public Task<LocalFinance.XCutting.OperationResult> EnsureCanWriteAsync(CancellationToken cancellationToken) =>
+        public Task<LocalFinance.XCutting.OperationResult> EnsureImportOrBackupAllowedAsync(CancellationToken cancellationToken) =>
             Task.FromResult(blocked
                 ? LocalFinance.XCutting.OperationResult.Failure("storage_limit_exceeded", "Limite alcanzado.")
                 : LocalFinance.XCutting.OperationResult.Success());

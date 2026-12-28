@@ -43,7 +43,7 @@ internal sealed class BackupService(
                 return OperationResult<BackupFileDto?>.Success(null);
             }
 
-            var storageResult = await storageLimit.EnsureCanWriteAsync(cancellationToken);
+            var storageResult = await storageLimit.EnsureImportOrBackupAllowedAsync(cancellationToken);
             if (storageResult.IsFailure)
             {
                 return OperationResult<BackupFileDto?>.Failure(storageResult.Error!);

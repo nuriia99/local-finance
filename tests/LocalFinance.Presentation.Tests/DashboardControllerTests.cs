@@ -93,7 +93,7 @@ public sealed class DashboardControllerTests
         public Task<StorageUsageDto> GetUsageAsync(CancellationToken cancellationToken) =>
             Task.FromResult(StorageUsage(usedBytes: 0));
 
-        public Task<OperationResult> EnsureCanWriteAsync(CancellationToken cancellationToken) =>
+        public Task<OperationResult> EnsureImportOrBackupAllowedAsync(CancellationToken cancellationToken) =>
             Task.FromResult(OperationResult.Success());
 
         private static StorageUsageDto StorageUsage(long usedBytes) =>

@@ -63,7 +63,7 @@ public static class DependencyInjection
         services.AddScoped<ICategorizationRuleRepository, CategorizationRuleRepository>();
         services.AddScoped<IRuleMatchMetricRepository, RuleMatchMetricRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
-        services.AddScoped<IStorageLimitService, StorageLimitService>();
+        services.AddScoped<IStorageUsageProvider, DirectoryStorageUsageProvider>();
         services.AddScoped<IBackupService>(provider =>
         {
             var storage = provider.GetRequiredService<IOptions<LocalStorageOptions>>().Value;

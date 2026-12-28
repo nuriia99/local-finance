@@ -32,7 +32,7 @@ public sealed class PdfImportPreviewer(
             return OperationResult<PdfImportPreviewDto>.Failure(fileError);
         }
 
-        var storageResult = await storageLimit.EnsureCanWriteAsync(cancellationToken);
+        var storageResult = await storageLimit.EnsureImportOrBackupAllowedAsync(cancellationToken);
         if (storageResult.IsFailure)
         {
             return OperationResult<PdfImportPreviewDto>.Failure(storageResult.Error!);

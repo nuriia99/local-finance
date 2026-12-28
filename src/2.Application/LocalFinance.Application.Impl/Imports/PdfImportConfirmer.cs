@@ -28,7 +28,7 @@ public sealed class PdfImportConfirmer(
             return OperationResult.Failure(rowError);
         }
 
-        var storageResult = await storageLimit.EnsureCanWriteAsync(cancellationToken);
+        var storageResult = await storageLimit.EnsureImportOrBackupAllowedAsync(cancellationToken);
         if (storageResult.IsFailure)
         {
             return storageResult;

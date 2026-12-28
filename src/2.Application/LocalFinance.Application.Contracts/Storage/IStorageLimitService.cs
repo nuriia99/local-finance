@@ -6,5 +6,5 @@ public interface IStorageLimitService
 {
     Task<StorageUsageDto> GetUsageAsync(CancellationToken cancellationToken);
 
-    Task<OperationResult> EnsureCanWriteAsync(CancellationToken cancellationToken);
+    Task<OperationResult> EnsureImportOrBackupAllowedAsync(CancellationToken cancellationToken);
 }

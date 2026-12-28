@@ -1,19 +1,19 @@
 using FluentAssertions;
 
-using LocalFinance.Infrastructure.Impl.Storage;
+using LocalFinance.Domain.Storage;
 
 using Xunit;
 
-namespace LocalFinance.Infrastructure.Tests;
+namespace LocalFinance.Domain.Tests;
 
-public sealed class StorageLimitEvaluatorTests
+public sealed class StorageQuotaTests
 {
     [Fact]
     public void Should_warn_near_limit_and_block_at_limit()
     {
-        var low = StorageLimitEvaluator.Evaluate(0);
-        var nearLimit = StorageLimitEvaluator.Evaluate(StorageLimitEvaluator.LimitBytes * 90 / 100);
-        var atLimit = StorageLimitEvaluator.Evaluate(StorageLimitEvaluator.LimitBytes);
+        var low = StorageQuota.Evaluate(0);
+        var nearLimit = StorageQuota.Evaluate(StorageQuota.LimitBytes * 90 / 100);
+        var atLimit = StorageQuota.Evaluate(StorageQuota.LimitBytes);
 
         low.IsWarning.Should().BeFalse();
         low.IsBlocked.Should().BeFalse();
