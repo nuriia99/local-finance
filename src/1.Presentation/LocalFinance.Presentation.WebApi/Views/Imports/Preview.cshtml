@@ -14,10 +14,15 @@
     {
         <p class="error">@Model.Error</p>
     }
+    @if (Model.InstitutionWarning is not null)
+    {
+        <p class="warning">@Model.InstitutionWarning</p>
+    }
     <form method="post" asp-controller="Imports" asp-action="Confirm">
         <input type="hidden" name="PreviewId" value="@Model.PreviewId" />
         <input type="hidden" name="AccountName" value="@Model.AccountName" />
         <input type="hidden" name="InstitutionName" value="@Model.InstitutionName" />
+        <input type="hidden" name="InstitutionWarning" value="@Model.InstitutionWarning" />
         <table>
             <thead>
                 <tr>

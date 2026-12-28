@@ -58,7 +58,7 @@ No hay tabla `Bank` con bancos conocidos, ni código de adaptadores, ni plantill
 - Cabeceras reconocidas: fecha, concepto/descripción/detalle/movimiento, importe/monto/cantidad y saldo/balance; admite dos columnas de fecha y descripciones entre columnas.
 - Fechas admitidas: `dd/mm/aaaa`, `dd-mm-aa`, `dd.mm.aaaa`, `aaaa/mm/dd`, `aaaa-mm-dd` y mes abreviado (`dd MMM aaaa`). Importes admitidos: separadores español e inglés, signo delante o detrás, paréntesis para negativos y símbolos/códigos de moneda.
 - Si la confianza es baja, el import se marca para revisión; no se crea una plantilla.
-- El logo y la cabecera del banco se ignoran en el MVP; la validación de que el PDF corresponde a la institución queda como mejora futura.
+- El logo y la cabecera del banco se ignoran. La comprobación de que el PDF corresponde a la institución es orientativa: se busca el nombre de la institución en el texto del PDF y, si no aparece, el staging muestra un aviso no bloqueante. No se guardan logos ni datos del PDF.
 - No hay OCR en el MVP: se asume PDF con capa de texto. Un PDF escaneado se rechaza con error claro.
 
 ### 2.3 Cuentas e importaciones

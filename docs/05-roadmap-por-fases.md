@@ -117,7 +117,7 @@
 ## Backlog posterior
 
 - Seguimiento de inversiones personales: aportado vs valor actual; solo personales; fuera del MVP.
-- Validación de que el PDF corresponde a la institución seleccionada (logos/texto).
+- Validación fuerte de institución con logos (el aviso orientativo por nombre en el texto ya está implementado).
 - CSV de movimientos.
 - Categorización con modelo local y métrica de acierto del modelo.
 - Multidivisa con tipos manuales.

@@ -106,7 +106,7 @@ Ejemplo 40/60: si tu porcentaje vigente es 40 %, un gasto nuevo de 350 € te im
 - Multiusuario real: los perfiles no son cuentas ni barreras de seguridad. Uso inicial: un único usuario de Windows con perfiles Personal y Demo.
 - Adaptadores de banco con nombres o formatos concretos en el código.
 - Seguimiento de inversiones, valoración de cartera y rentabilidad (fase futura; en el MVP la aportación es gasto con categoría `Inversión`).
-- Validación de que el PDF corresponde a la institución seleccionada leyendo logos/texto (mejora futura).
+- Reconocimiento de logos o validación fuerte de institución: solo existe aviso orientativo si el nombre no aparece en el texto.
 - Inversiones en cuentas conjuntas (fuera de la fase futura inicial; cuando se hagan, solo personales).
 
 ## 7. Criterios de éxito

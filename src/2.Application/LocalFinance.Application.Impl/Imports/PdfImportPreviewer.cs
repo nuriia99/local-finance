@@ -4,6 +4,7 @@ using System.Text;
 using LocalFinance.Application.Contracts.Imports;
 using LocalFinance.Application.Contracts.Pdf;
 using LocalFinance.Application.Contracts.Storage;
+using LocalFinance.Application.Impl.Pdf;
 using LocalFinance.Domain.RepositoryContracts;
 using LocalFinance.XCutting;
 
@@ -61,13 +62,14 @@ public sealed class PdfImportPreviewer(
             return OperationResult<PdfImportPreviewDto>.Failure("pdf_already_imported", "Este PDF ya se ha importado en este ledger.");
         }
 
-        var extractionResult = await ExtractRowsAsync(pdfBytes, cancellationToken);
+        var extractionResult = await ExtractAsync(pdfBytes, institution.Name, cancellationToken);
         if (extractionResult.IsFailure)
         {
             return OperationResult<PdfImportPreviewDto>.Failure(extractionResult.Error!);
         }
 
-        var rows = extractionResult.Value!;
+        var extraction = extractionResult.Value!;
+        var rows = extraction.Rows;
         var previewId = previewStore.Add(
             account.LedgerId,
             account.Id,
@@ -85,31 +87,38 @@ public sealed class PdfImportPreviewer(
             institution.Id,
             institution.Name,
             sourceHash,
-            rows));
+            rows,
+            extraction.InstitutionWarning));
     }
 
-    private async Task<OperationResult<IReadOnlyList<ExtractedTransactionDto>>> ExtractRowsAsync(
+    private async Task<OperationResult<PdfPreviewExtraction>> ExtractAsync(
         byte[] pdfBytes,
+        string institutionName,
         CancellationToken cancellationToken)
     {
         var layoutResult = await layoutExtractor.ExtractAsync(pdfBytes, cancellationToken);
         if (layoutResult.IsFailure)
         {
-            return OperationResult<IReadOnlyList<ExtractedTransactionDto>>.Failure(layoutResult.Error!);
+            return OperationResult<PdfPreviewExtraction>.Failure(layoutResult.Error!);
         }
 
         var extractionResult = statementExtractor.Extract(layoutResult.Value!);
         if (extractionResult.IsFailure)
         {
-            return OperationResult<IReadOnlyList<ExtractedTransactionDto>>.Failure(extractionResult.Error!);
+            return OperationResult<PdfPreviewExtraction>.Failure(extractionResult.Error!);
         }
 
         var rows = extractionResult.Value!
             .Where(row => row.AmountCents != 0)
             .ToArray();
-        return rows.Length == 0
-            ? OperationResult<IReadOnlyList<ExtractedTransactionDto>>.Failure("pdf_no_transactions", "No se han detectado movimientos en el PDF.")
-            : OperationResult<IReadOnlyList<ExtractedTransactionDto>>.Success(rows);
+        if (rows.Length == 0)
+        {
+            return OperationResult<PdfPreviewExtraction>.Failure("pdf_no_transactions", "No se han detectado movimientos en el PDF.");
+        }
+
+        return OperationResult<PdfPreviewExtraction>.Success(new PdfPreviewExtraction(
+            rows,
+            PdfInstitutionMatcher.BuildWarning(layoutResult.Value!, institutionName)));
     }
 
     private static OperationError? ValidateFile(string fileName, byte[] pdfBytes)

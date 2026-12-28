@@ -59,7 +59,7 @@ El usuario ve perfiles/ledgers; la base separa por `Ledger`. Así la conjunta no
 
 La app habla con el worker por **stdin/stdout**: le envía los bytes del PDF y el worker devuelve un JSON genérico de texto/bloques/tablas. No hay HTTP, ni archivo persistente, ni acceso a SQLite. El worker se separa para que un PDF corrupto o malicioso no pueda tumbar la app ni tocar los datos; trabaja sin red y con límites de tiempo y memoria.
 
-La extracción reconoce cabeceras y columnas de forma genérica, varios formatos de fecha e importe y un staging editable donde puedes corregir, quitar o añadir movimientos antes de confirmar. El PDF se descarta siempre y nunca se guarda.
+La extracción reconoce cabeceras y columnas de forma genérica, varios formatos de fecha e importe y un staging editable donde puedes corregir, quitar o añadir movimientos antes de confirmar. Si el nombre de la institución seleccionada no aparece en el texto del PDF, el staging muestra un aviso orientativo sin bloquear la importación. El PDF se descarta siempre y nunca se guarda.
 
 No es una obligación del lenguaje: es una decisión de aislamiento. El coste es un proyecto adicional y un contrato que mantener.
 
